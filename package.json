@@ -1,0 +1,129 @@
+{
+  "name": "coffee-shop-management-system",
+  "version": "1.0.0",
+  "description": "Complete Coffee Shop Management System - Full-stack POS application with Angular 17+ frontend, Node.js + Express.js backend, PostgreSQL database, featuring authentication, menu management, order processing, customer loyalty, inventory tracking, and advanced reporting dashboard.",
+  "main": "backend/server.js",
+  "author": {
+    "name": "KittipongChaiya",
+    "email": "kittipongforwork1@gmail.com",
+    "url": "https://github.com/KittipongChaiya"
+  },
+  "license": "MIT",
+  "keywords": [
+    "coffee-shop",
+    "pos-system",
+    "restaurant-management",
+    "angular",
+    "nodejs",
+    "express",
+    "postgresql",
+    "inventory-management",
+    "loyalty-program",
+    "reporting-dashboard",
+    "full-stack",
+    "typescript",
+    "jwt-authentication",
+    "payment-gateway",
+    "notifications",
+    "reviews-ratings",
+    "export-reports"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KittipongChaiya/coffee-shopC-v2-main.git"
+  },
+  "homepage": "https://github.com/KittipongChaiya/coffee-shopC-v2-main#readme",
+  "bugs": {
+    "url": "https://github.com/KittipongChaiya/coffee-shopC-v2-main/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0",
+    "postgresql": ">=14.0.0"
+  },
+  "scripts": {
+    "preinstall": "node -e \"if(process.env.npm_execpath.indexOf('yarn') === -1) throw new Error('Please use npm instead of yarn')\"",
+    "postinstall": "echo '✅ Root dependencies installed. Run npm run install:all to install all project dependencies.'",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && echo '✅ All dependencies installed successfully!'",
+    "dev": "concurrently --kill-others-on-fail \"npm run server\" \"npm run client\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && ng serve --open",
+    "server": "cd backend && npm run dev",
+    "client": "cd frontend && ng serve",
+    "start": "cd backend && npm start",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm install --production && npm run build",
+    "build:frontend": "cd frontend && npm install && npm run build:prod",
+    "build:prod": "cross-env NODE_ENV=production npm run build",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm run test:ci",
+    "test:watch": "concurrently \"npm run test:backend -- --watch\" \"npm run test:frontend -- --watch\"",
+    "test:coverage": "npm run test:backend -- --coverage && npm run test:frontend -- --code-coverage",
+    "test:e2e": "cd frontend && npm run e2e",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:fix": "npm run lint:backend -- --fix && npm run lint:frontend -- --fix",
+    "format": "npm run format:backend && npm run format:frontend",
+    "format:backend": "cd backend && npm run format",
+    "format:frontend": "cd frontend && npm run format",
+    "format:check": "npm run format:backend -- --check && npm run format:frontend -- --check",
+    "db:setup": "cd backend && npm run db:setup",
+    "db:migrate": "cd backend && npm run migrate",
+    "db:seed": "cd backend && npm run seed",
+    "db:reset": "cd backend && npm run db:reset",
+    "db:backup": "cd backend && npm run db:backup",
+    "db:restore": "cd backend && npm run db:restore",
+    "validate": "npm run lint && npm run test && npm run format:check",
+    "clean": "rimraf node_modules backend/node_modules frontend/node_modules frontend/dist backend/coverage frontend/coverage .angular",
+    "clean:install": "npm run clean && npm run install:all",
+    "security:audit": "npm audit && cd backend && npm audit && cd ../frontend && npm audit",
+    "security:fix": "npm audit fix && cd backend && npm audit fix && cd ../frontend && npm audit fix",
+    "deploy:vercel": "vercel --prod",
+    "deploy:netlify": "netlify deploy --prod",
+    "docs:serve": "cd docs && npm run serve",
+    "docs:build": "cd docs && npm run build",
+    "health:check": "curl -f http://localhost:3000/api/health || exit 1",
+    "prepare": "husky install || true"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "rimraf": "^5.0.5",
+    "cross-env": "^7.0.3",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0"
+  },
+  "lint-staged": {
+    "backend/**/*.{js,ts}": [
+      "cd backend && npm run lint:fix",
+      "cd backend && npm run format"
+    ],
+    "frontend/**/*.{ts,html,scss}": [
+      "cd frontend && npm run lint:fix",
+      "cd frontend && npm run format"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "pre-push": "npm run validate"
+    }
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead",
+    "not ie 11"
+  ],
+  "private": true
+}

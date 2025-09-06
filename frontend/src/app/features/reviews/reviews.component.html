@@ -1,0 +1,294 @@
+<div class="reviews-container">
+  <!-- Header -->
+  <div class="reviews-header">
+    <h1 class="page-title">
+      <mat-icon>star</mat-icon>
+      รีวิวและคะแนน
+    </h1>
+    
+    <div class="header-actions">
+      <button mat-raised-button color="primary" 
+              (click)="openCreateReviewDialog()">
+        <mat-icon>add</mat-icon>
+        เพิ่มรีวิว
+      </button>
+      
+      <button mat-stroked-button (click)="loadReviews()">
+        <mat-icon>refresh</mat-icon>
+        รีเฟรช
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid" *ngIf="statistics">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon total">star</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.total_reviews }}</div>
+            <div class="stat-label">รีวิวทั้งหมด</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon average">grade</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ formatRating(statistics.average_rating) }}</div>
+            <div class="stat-label">คะแนนเฉลี่ย</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon positive">thumb_up</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.positive_reviews }}</div>
+            <div class="stat-label">รีวิวดี (4-5 ดาว)</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon recent">schedule</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.recent_reviews }}</div>
+            <div class="stat-label">รีวิวใหม่ (7 วัน)</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Rating Distribution -->
+  <mat-card class="rating-distribution-card" *ngIf="ratingDistribution">
+    <mat-card-header>
+      <mat-card-title>การกระจายคะแนน</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="rating-bars">
+        <div *ngFor="let rating of [5,4,3,2,1]" class="rating-bar-row">
+          <div class="rating-label">
+            <span>{{ rating }}</span>
+            <mat-icon>star</mat-icon>
+          </div>
+          <div class="rating-bar">
+            <div class="rating-fill" 
+                 [style.width.%]="getRatingPercentage(rating)">
+            </div>
+          </div>
+          <div class="rating-count">
+            {{ ratingDistribution[rating] || 0 }}
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Filters -->
+  <mat-card class="filters-card">
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline">
+          <mat-label>คะแนน</mat-label>
+          <mat-select [(value)]="ratingFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="5">5 ดาว</mat-option>
+            <mat-option value="4">4 ดาว</mat-option>
+            <mat-option value="3">3 ดาว</mat-option>
+            <mat-option value="2">2 ดาว</mat-option>
+            <mat-option value="1">1 ดาว</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>สถานะ</mat-label>
+          <mat-select [(value)]="statusFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="approved">อนุมัติแล้ว</mat-option>
+            <mat-option value="pending">รอการอนุมัติ</mat-option>
+            <mat-option value="rejected">ปฏิเสธ</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>เรียงตาม</mat-label>
+          <mat-select [(value)]="sortBy" (selectionChange)="onSortChange()">
+            <mat-option value="created_at">วันที่สร้าง</mat-option>
+            <mat-option value="rating">คะแนน</mat-option>
+            <mat-option value="helpful_count">ความเป็นประโยชน์</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>ลำดับ</mat-label>
+          <mat-select [(value)]="sortOrder" (selectionChange)="onSortChange()">
+            <mat-option value="desc">ใหม่ไปเก่า</mat-option>
+            <mat-option value="asc">เก่าไปใหม่</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>ค้นหา</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (input)="onSearchChange()" 
+                 placeholder="ค้นหารีวิว...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Reviews List -->
+  <div class="reviews-content">
+    <div *ngIf="loading" class="loading-container">
+      <mat-spinner></mat-spinner>
+      <p>กำลังโหลดรีวิว...</p>
+    </div>
+
+    <div *ngIf="!loading && reviews.length === 0" class="empty-state">
+      <mat-icon>star_border</mat-icon>
+      <h3>ไม่มีรีวิว</h3>
+      <p>ไม่พบรีวิวสำหรับเงื่อนไขที่เลือก</p>
+    </div>
+
+    <div class="reviews-list" *ngIf="!loading && reviews.length > 0">
+      <mat-card *ngFor="let review of reviews" 
+               class="review-card" 
+               [class]="'status-' + review.status">
+        <mat-card-content>
+          <div class="review-content">
+            <div class="review-main">
+              <div class="review-header">
+                <div class="customer-info">
+                  <div class="customer-avatar">
+                    <mat-icon>person</mat-icon>
+                  </div>
+                  
+                  <div class="customer-details">
+                    <h4>{{ review.customer_name || 'ลูกค้า' }}</h4>
+                    <div class="review-meta">
+                      <div class="rating-stars">
+                        <mat-icon *ngFor="let star of getStarsArray(review.rating)" 
+                                 [class]="star <= review.rating ? 'star-filled' : 'star-empty'">
+                          {{ star <= review.rating ? 'star' : 'star_border' }}
+                        </mat-icon>
+                      </div>
+                      <span class="rating-text">{{ review.rating }}/5</span>
+                      <mat-chip [class]="'status-chip-' + review.status">
+                        {{ getStatusLabel(review.status) }}
+                      </mat-chip>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="review-date">
+                  <span>{{ formatDate(review.created_at) }}</span>
+                </div>
+              </div>
+
+              <div class="review-body">
+                <p class="review-text">{{ review.comment }}</p>
+                
+                <div class="review-details" *ngIf="review.order_id || review.product_name">
+                  <div class="detail-item" *ngIf="review.order_id">
+                    <mat-icon>shopping_cart</mat-icon>
+                    <span>คำสั่งซื้อ #{{ review.order_id }}</span>
+                  </div>
+                  <div class="detail-item" *ngIf="review.product_name">
+                    <mat-icon>local_cafe</mat-icon>
+                    <span>{{ review.product_name }}</span>
+                  </div>
+                </div>
+
+                <div class="review-images" *ngIf="review.images && review.images.length > 0">
+                  <img *ngFor="let image of review.images" 
+                       [src]="image" 
+                       [alt]="'รูปภาพรีวิว'"
+                       class="review-image"
+                       (click)="viewImage(image)">
+                </div>
+              </div>
+
+              <div class="review-footer">
+                <div class="helpful-section">
+                  <button mat-stroked-button 
+                          (click)="markAsHelpful(review)"
+                          [disabled]="review.user_marked_helpful">
+                    <mat-icon>thumb_up</mat-icon>
+                    เป็นประโยชน์ ({{ review.helpful_count || 0 }})
+                  </button>
+                </div>
+
+                <div class="admin-response" *ngIf="review.admin_response">
+                  <div class="response-header">
+                    <mat-icon>support_agent</mat-icon>
+                    <strong>การตอบกลับจากร้าน:</strong>
+                  </div>
+                  <p>{{ review.admin_response }}</p>
+                  <small>{{ formatDate(review.response_date) }}</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="review-actions">
+              <button mat-icon-button 
+                      *ngIf="review.status === 'pending'"
+                      (click)="approveReview(review)"
+                      color="primary"
+                      matTooltip="อนุมัติ">
+                <mat-icon>check</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      *ngIf="review.status === 'pending'"
+                      (click)="rejectReview(review)"
+                      color="warn"
+                      matTooltip="ปฏิเสธ">
+                <mat-icon>close</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      (click)="respondToReview(review)"
+                      matTooltip="ตอบกลับ">
+                <mat-icon>reply</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      (click)="editReview(review)"
+                      matTooltip="แก้ไข">
+                <mat-icon>edit</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      (click)="deleteReview(review)"
+                      color="warn"
+                      matTooltip="ลบ">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Pagination -->
+    <mat-paginator *ngIf="totalReviews > pageSize"
+                  [length]="totalReviews"
+                  [pageSize]="pageSize"
+                  [pageSizeOptions]="[10, 20, 50]"
+                  (page)="onPageChange($event)"
+                  showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

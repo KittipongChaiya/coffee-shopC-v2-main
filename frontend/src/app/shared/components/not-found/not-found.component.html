@@ -1,0 +1,22 @@
+<div class="not-found-container">
+  <mat-card class="not-found-card">
+    <mat-card-content>
+      <div class="not-found-content">
+        <mat-icon class="not-found-icon">error_outline</mat-icon>
+        <h1>404</h1>
+        <h2>ไม่พบหน้าที่ต้องการ</h2>
+        <p>ขออภัย หน้าที่คุณกำลังมองหาไม่มีอยู่หรือถูกย้ายไปแล้ว</p>
+        <div class="not-found-actions">
+          <button mat-raised-button color="primary" routerLink="/dashboard">
+            <mat-icon>home</mat-icon>
+            กลับหน้าหลัก
+          </button>
+          <button mat-button (click)="goBack()">
+            <mat-icon>arrow_back</mat-icon>
+            ย้อนกลับ
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

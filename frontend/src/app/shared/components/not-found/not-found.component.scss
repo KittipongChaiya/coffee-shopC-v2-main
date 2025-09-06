@@ -1,0 +1,82 @@
+.not-found-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.not-found-card {
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+}
+
+.not-found-content {
+  padding: 40px 20px;
+}
+
+.not-found-icon {
+  font-size: 80px;
+  width: 80px;
+  height: 80px;
+  color: #ff6b6b;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: 72px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+  line-height: 1;
+}
+
+h2 {
+  font-size: 24px;
+  color: #666;
+  margin: 16px 0;
+  font-weight: 500;
+}
+
+p {
+  color: #888;
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.not-found-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.not-found-actions button {
+  min-width: 140px;
+}
+
+@media (max-width: 480px) {
+  .not-found-content {
+    padding: 20px 10px;
+  }
+
+  h1 {
+    font-size: 48px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .not-found-actions {
+    flex-direction: column;
+  }
+
+  .not-found-actions button {
+    width: 100%;
+  }
+}

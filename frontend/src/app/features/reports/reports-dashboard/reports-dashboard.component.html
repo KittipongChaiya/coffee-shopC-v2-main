@@ -1,0 +1,407 @@
+<div class="reports-dashboard">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">รายงานและสถิติ</h2>
+      <p class="text-muted mb-0">ภาพรวมยอดขาย การแจ้งเตือน และสถิติต่างๆ</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-primary" (click)="refreshData()">
+        <i class="fas fa-sync-alt"></i> รีเฟรช
+      </button>
+      <button class="btn btn-outline-success" (click)="generateDailySummary()">
+        <i class="fas fa-calculator"></i> สร้างรายงานวันนี้
+      </button>
+      <button class="btn btn-primary" (click)="viewDetailedReports()">
+        <i class="fas fa-chart-line"></i> รายงานละเอียด
+      </button>
+    </div>
+  </div>
+
+  <!-- Date Range Filter -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label">วันที่เริ่มต้น</label>
+          <input type="date" 
+                 class="form-control" 
+                 [(ngModel)]="dateRange.start"
+                 (change)="onDateRangeChange()">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">วันที่สิ้นสุด</label>
+          <input type="date" 
+                 class="form-control" 
+                 [(ngModel)]="dateRange.end"
+                 (change)="onDateRangeChange()">
+        </div>
+        <div class="col-md-6">
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm" 
+                    (click)="dateRange.start = getDateString(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)); dateRange.end = getDateString(new Date()); onDateRangeChange()">
+              7 วันล่าสุด
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" 
+                    (click)="dateRange.start = getDateString(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)); dateRange.end = getDateString(new Date()); onDateRangeChange()">
+              30 วันล่าสุด
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" 
+                    (click)="dateRange.start = getDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); dateRange.end = getDateString(new Date()); onDateRangeChange()">
+              เดือนนี้
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Performance Cards -->
+  <div class="row mb-4" *ngIf="dashboardData?.today">
+    <div class="col-md-3">
+      <div class="card bg-primary text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">ยอดขายวันนี้</h6>
+              <h3 class="mb-1">{{ formatCurrency(getTodayRevenue()) }}</h3>
+              <div class="d-flex align-items-center">
+                <i class="fas" 
+                   [class.fa-arrow-up]="getTrendDirection(getRevenueChange()) === 'up'"
+                   [class.fa-arrow-down]="getTrendDirection(getRevenueChange()) === 'down'"
+                   [class.fa-minus]="getTrendDirection(getRevenueChange()) === 'neutral'"></i>
+                <small class="ms-1" [class]="getTrendColorClass(getRevenueChange())">
+                  {{ getRevenueChange() | number:'1.1-1' }}%
+                </small>
+              </div>
+            </div>
+            <div class="align-self-center">
+              <i class="fas fa-chart-line fa-2x opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-3">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">ออเดอร์วันนี้</h6>
+              <h3 class="mb-1">{{ formatNumber(getTodayOrders()) }}</h3>
+              <div class="d-flex align-items-center">
+                <i class="fas" 
+                   [class.fa-arrow-up]="getTrendDirection(getOrdersChange()) === 'up'"
+                   [class.fa-arrow-down]="getTrendDirection(getOrdersChange()) === 'down'"
+                   [class.fa-minus]="getTrendDirection(getOrdersChange()) === 'neutral'"></i>
+                <small class="ms-1" [class]="getTrendColorClass(getOrdersChange())">
+                  {{ getOrdersChange() | number:'1.1-1' }}%
+                </small>
+              </div>
+            </div>
+            <div class="align-self-center">
+              <i class="fas fa-shopping-cart fa-2x opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-3">
+      <div class="card bg-info text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">ลูกค้าวันนี้</h6>
+              <h3 class="mb-1">{{ formatNumber(getTodayCustomers()) }}</h3>
+              <div class="d-flex align-items-center">
+                <i class="fas" 
+                   [class.fa-arrow-up]="getTrendDirection(getCustomersChange()) === 'up'"
+                   [class.fa-arrow-down]="getTrendDirection(getCustomersChange()) === 'down'"
+                   [class.fa-minus]="getTrendDirection(getCustomersChange()) === 'neutral'"></i>
+                <small class="ms-1" [class]="getTrendColorClass(getCustomersChange())">
+                  {{ getCustomersChange() | number:'1.1-1' }}%
+                </small>
+              </div>
+            </div>
+            <div class="align-self-center">
+              <i class="fas fa-users fa-2x opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-3">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h6 class="card-title">กำไรวันนี้</h6>
+              <h3 class="mb-1">{{ formatCurrency(getTodayProfit()) }}</h3>
+              <small>ค่าเฉลี่ย/ออเดอร์: {{ formatCurrency(getAvgOrderValue()) }}</small>
+            </div>
+            <div class="align-self-center">
+              <i class="fas fa-coins fa-2x opacity-75"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Period Summary Cards -->
+  <div class="row mb-4" *ngIf="dashboardData?.period">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">สรุปช่วงเวลาที่เลือก</h5>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-3">
+              <div class="border-end">
+                <h4 class="text-primary mb-1">{{ formatCurrency(getPeriodRevenue()) }}</h4>
+                <p class="text-muted mb-0">ยอดขายรวม</p>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="border-end">
+                <h4 class="text-success mb-1">{{ formatNumber(getPeriodOrders()) }}</h4>
+                <p class="text-muted mb-0">ออเดอร์รวม</p>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="border-end">
+                <h4 class="text-info mb-1">{{ formatNumber(getPeriodCustomers()) }}</h4>
+                <p class="text-muted mb-0">ลูกค้ารวม</p>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <h4 class="text-warning mb-1">{{ formatCurrency(getPeriodProfit()) }}</h4>
+              <p class="text-muted mb-0">กำไรรวม</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts and Analytics Row -->
+  <div class="row mb-4">
+    <!-- Sales Trend Chart -->
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">แนวโน้มยอดขาย (7 วันล่าสุด)</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="salesTrendData.length > 0; else noTrendData">
+            <div class="chart-container" style="height: 300px;">
+              <!-- Simple line chart representation -->
+              <div class="d-flex align-items-end justify-content-between h-100 px-3 pb-3">
+                <div *ngFor="let trend of salesTrendData" 
+                     class="d-flex flex-column align-items-center">
+                  <div class="bg-primary rounded-top" 
+                       [style.height.px]="(trend.total_revenue / Math.max(...salesTrendData.map(t => t.total_revenue))) * 200"
+                       [style.width.px]="40"
+                       [title]="formatCurrency(trend.total_revenue)">
+                  </div>
+                  <small class="mt-2 text-muted">
+                    {{ trend.period | date:'dd/MM' }}
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ng-template #noTrendData>
+            <div class="text-center py-4 text-muted">
+              <i class="fas fa-chart-line fa-2x mb-2"></i><br>
+              ไม่มีข้อมูลแนวโน้ม
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Products -->
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">สินค้าขายดี</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="topProducts.length > 0; else noTopProducts">
+            <div *ngFor="let product of topProducts.slice(0, 5); let i = index" 
+                 class="d-flex justify-content-between align-items-center mb-3">
+              <div class="d-flex align-items-center">
+                <span class="badge bg-primary rounded-circle me-2">{{ i + 1 }}</span>
+                <div>
+                  <strong>{{ product.product_name }}</strong><br>
+                  <small class="text-muted">{{ product.category_name }}</small>
+                </div>
+              </div>
+              <div class="text-end">
+                <div class="fw-bold">{{ formatCurrency(product.total_revenue) }}</div>
+                <small class="text-muted">{{ formatNumber(product.total_quantity_sold) }} ชิ้น</small>
+              </div>
+            </div>
+          </div>
+          <ng-template #noTopProducts>
+            <div class="text-center py-4 text-muted">
+              <i class="fas fa-trophy fa-2x mb-2"></i><br>
+              ไม่มีข้อมูลสินค้าขายดี
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Revenue and Alerts Row -->
+  <div class="row mb-4">
+    <!-- Category Revenue -->
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">ยอดขายตามหมวดหมู่</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="categoryRevenue.length > 0; else noCategoryData">
+            <div *ngFor="let category of categoryRevenue" class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-medium">{{ category.category_name }}</span>
+                <span class="fw-bold">{{ formatCurrency(category.total_revenue) }}</span>
+              </div>
+              <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-primary" 
+                     [style.width.%]="(category.total_revenue / Math.max(...categoryRevenue.map(c => c.total_revenue))) * 100">
+                </div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">{{ formatNumber(category.total_quantity_sold) }} ชิ้น</small>
+                <small class="text-muted">{{ category.products_count }} สินค้า</small>
+              </div>
+            </div>
+          </div>
+          <ng-template #noCategoryData>
+            <div class="text-center py-4 text-muted">
+              <i class="fas fa-layer-group fa-2x mb-2"></i><br>
+              ไม่มีข้อมูลหมวดหมู่
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stock Alerts -->
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">การแจ้งเตือนล่าสุด</h5>
+          <button class="btn btn-sm btn-outline-primary" routerLink="/reports/alerts">
+            ดูทั้งหมด
+          </button>
+        </div>
+        <div class="card-body">
+          <div *ngIf="unreadAlerts.length > 0; else noAlerts">
+            <div *ngFor="let alert of unreadAlerts" 
+                 class="alert alert-sm mb-2"
+                 [class.alert-danger]="alert.severity === 'CRITICAL'"
+                 [class.alert-warning]="alert.severity === 'HIGH'"
+                 [class.alert-info]="alert.severity === 'MEDIUM'"
+                 [class.alert-secondary]="alert.severity === 'LOW'">
+              <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                  <div class="fw-bold">{{ alert.product_name }}</div>
+                  <div class="small">{{ alert.message }}</div>
+                  <div class="small text-muted">
+                    {{ getAlertTypeText(alert.alert_type) }} • 
+                    {{ getAlertSeverityText(alert.severity) }} • 
+                    {{ alert.created_at | date:'dd/MM/yyyy HH:mm' }}
+                  </div>
+                </div>
+                <div class="btn-group btn-group-sm ms-2">
+                  <button class="btn btn-outline-secondary" 
+                          (click)="markAlertAsRead(alert)"
+                          title="ทำเครื่องหมายอ่านแล้ว">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button class="btn btn-outline-success" 
+                          (click)="resolveAlert(alert)"
+                          title="แก้ไขแล้ว">
+                    <i class="fas fa-check"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ng-template #noAlerts>
+            <div class="text-center py-4 text-muted">
+              <i class="fas fa-bell-slash fa-2x mb-2"></i><br>
+              ไม่มีการแจ้งเตือนใหม่
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">การจัดการรายงาน</h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <div class="d-grid">
+                <button class="btn btn-outline-primary" (click)="viewSalesReports()">
+                  <i class="fas fa-chart-bar mb-2 d-block"></i>
+                  รายงานยอดขาย
+                </button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="d-grid">
+                <button class="btn btn-outline-success" (click)="viewInventoryReports()">
+                  <i class="fas fa-boxes mb-2 d-block"></i>
+                  รายงานสต็อก
+                </button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="d-grid">
+                <button class="btn btn-outline-info" (click)="viewCustomerReports()">
+                  <i class="fas fa-users mb-2 d-block"></i>
+                  รายงานลูกค้า
+                </button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="d-grid">
+                <button class="btn btn-outline-warning" routerLink="/reports/alerts">
+                  <i class="fas fa-bell mb-2 d-block"></i>
+                  การแจ้งเตือน
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="d-flex justify-content-center align-items-center h-100">
+      <div class="text-center">
+        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+        <div>กำลังโหลดข้อมูล...</div>
+      </div>
+    </div>
+  </div>
+</div>

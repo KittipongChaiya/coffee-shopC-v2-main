@@ -1,0 +1,332 @@
+<div class="promotion-detail-container">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>กำลังโหลดรายละเอียดโปรโมชั่น...</p>
+  </div>
+
+  <!-- Promotion Detail Content -->
+  <div *ngIf="!isLoading && promotion" class="promotion-detail-content">
+    
+    <!-- Header Section -->
+    <div class="detail-header">
+      <div class="header-navigation">
+        <button class="back-btn" (click)="onBackToList()">
+          <i class="fas fa-arrow-left"></i>
+          กลับสู่รายการ
+        </button>
+        
+        <div class="header-actions" *ngIf="isAdmin">
+          <button class="btn btn-outline-primary" (click)="onEditPromotion()">
+            <i class="fas fa-edit"></i>
+            แก้ไข
+          </button>
+          <button 
+            class="btn"
+            [class.btn-success]="promotion.status !== 'active'"
+            [class.btn-warning]="promotion.status === 'active'"
+            (click)="onToggleStatus()">
+            <i class="fas" [class.fa-play]="promotion.status !== 'active'" [class.fa-pause]="promotion.status === 'active'"></i>
+            {{ promotion.status === 'active' ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }}
+          </button>
+          <button class="btn btn-danger" (click)="onDeletePromotion()">
+            <i class="fas fa-trash"></i>
+            ลบ
+          </button>
+        </div>
+      </div>
+
+      <div class="promotion-hero">
+        <div class="hero-content">
+          <div class="promotion-badges">
+            <span class="status-badge" [class]="'status-' + promotion.status">
+              {{ getStatusLabel(promotion.status) }}
+            </span>
+            <span *ngIf="isPromotionExpiringSoon(promotion)" class="expiring-badge">
+              <i class="fas fa-clock"></i>
+              ใกล้หมดอายุ
+            </span>
+            <span *ngIf="promotion.is_birthday_special" class="special-badge birthday">
+              <i class="fas fa-birthday-cake"></i>
+              พิเศษวันเกิด
+            </span>
+            <span *ngIf="promotion.is_first_order_special" class="special-badge first-order">
+              <i class="fas fa-star"></i>
+              ลูกค้าใหม่
+            </span>
+          </div>
+
+          <h1 class="promotion-title">{{ promotion.name }}</h1>
+          
+          <div class="discount-highlight">
+            <div class="discount-value">{{ formatDiscountValue(promotion) }}</div>
+            <div class="discount-type">{{ getDiscountTypeLabel(promotion.discount_type) }}</div>
+          </div>
+
+          <p class="promotion-description" *ngIf="promotion.description">
+            {{ promotion.description }}
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="promotion-icon">
+            <i class="fas fa-percent"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="detail-content">
+      <div class="content-grid">
+        
+        <!-- Promotion Details -->
+        <div class="detail-section">
+          <h2>
+            <i class="fas fa-info-circle"></i>
+            รายละเอียดโปรโมชั่น
+          </h2>
+          
+          <div class="detail-grid">
+            <div class="detail-item">
+              <label>รหัสโปรโมชั่น</label>
+              <div class="value">
+                <span class="promotion-code" *ngIf="promotion.code">{{ promotion.code }}</span>
+                <span class="no-code" *ngIf="!promotion.code">ไม่มีรหัส</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <label>ประเภทส่วนลด</label>
+              <div class="value">{{ getDiscountTypeLabel(promotion.discount_type) }}</div>
+            </div>
+
+            <div class="detail-item">
+              <label>มูลค่าส่วนลด</label>
+              <div class="value discount-value-text">{{ formatDiscountValue(promotion) }}</div>
+            </div>
+
+            <div class="detail-item" *ngIf="promotion.min_order_amount > 0">
+              <label>ยอดสั่งซื้อขั้นต่ำ</label>
+              <div class="value">{{ formatCurrency(promotion.min_order_amount) }}</div>
+            </div>
+
+            <div class="detail-item" *ngIf="promotion.max_discount_amount">
+              <label>ส่วนลดสูงสุด</label>
+              <div class="value">{{ formatCurrency(promotion.max_discount_amount) }}</div>
+            </div>
+
+            <div class="detail-item" *ngIf="promotion.points_required > 0">
+              <label>แต้มที่ต้องใช้</label>
+              <div class="value">{{ promotion.points_required.toLocaleString() }} แต้ม</div>
+            </div>
+
+            <div class="detail-item">
+              <label>ระดับสมาชิกขั้นต่ำ</label>
+              <div class="value">{{ getMembershipLevelLabel(promotion.minimum_membership_level) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Usage & Validity -->
+        <div class="detail-section">
+          <h2>
+            <i class="fas fa-calendar-alt"></i>
+            ระยะเวลาและการใช้งาน
+          </h2>
+          
+          <div class="validity-info">
+            <div class="date-range">
+              <div class="date-item">
+                <label>วันที่เริ่มต้น</label>
+                <div class="date-value">{{ formatDate(promotion.start_date) }}</div>
+              </div>
+              <div class="date-separator">
+                <i class="fas fa-arrow-right"></i>
+              </div>
+              <div class="date-item">
+                <label>วันที่สิ้นสุด</label>
+                <div class="date-value">{{ formatDate(promotion.end_date) }}</div>
+              </div>
+            </div>
+
+            <div class="duration-info">
+              <div class="duration-item">
+                <i class="fas fa-hourglass-start"></i>
+                <span>ระยะเวลา {{ getPromotionDuration() }} วัน</span>
+              </div>
+              <div class="duration-item" *ngIf="getDaysUntilExpiry() > 0">
+                <i class="fas fa-hourglass-end"></i>
+                <span>เหลืออีก {{ getDaysUntilExpiry() }} วัน</span>
+              </div>
+              <div class="duration-item" *ngIf="getDaysUntilExpiry() <= 0">
+                <i class="fas fa-times-circle"></i>
+                <span class="expired">หมดอายุแล้ว</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Usage Limits -->
+          <div class="usage-limits">
+            <div class="usage-item">
+              <label>จำนวนครั้งที่ใช้ได้ทั้งหมด</label>
+              <div class="usage-value">
+                <span *ngIf="promotion.usage_limit">{{ promotion.usage_limit.toLocaleString() }} ครั้ง</span>
+                <span *ngIf="!promotion.usage_limit" class="unlimited">ไม่จำกัด</span>
+              </div>
+            </div>
+
+            <div class="usage-item">
+              <label>จำนวนครั้งที่ใช้ได้ต่อลูกค้า</label>
+              <div class="usage-value">{{ promotion.usage_limit_per_customer }} ครั้ง</div>
+            </div>
+
+            <div class="usage-item" *ngIf="promotion.usage_limit">
+              <label>ใช้งานแล้ว</label>
+              <div class="usage-progress">
+                <div class="progress-info">
+                  <span>{{ promotion.current_usage }}/{{ promotion.usage_limit }}</span>
+                  <span class="percentage">{{ getUsagePercentage(promotion) }}%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" [style.width.%]="getUsagePercentage(promotion)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conditions -->
+        <div class="detail-section">
+          <h2>
+            <i class="fas fa-list-check"></i>
+            เงื่อนไขการใช้งาน
+          </h2>
+          
+          <div class="conditions-list">
+            <div class="condition-item">
+              <i class="fas fa-check-circle"></i>
+              <span>สำหรับสมาชิกระดับ {{ getMembershipLevelLabel(promotion.minimum_membership_level) }} ขึ้นไป</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.min_order_amount > 0">
+              <i class="fas fa-shopping-cart"></i>
+              <span>ยอดสั่งซื้อขั้นต่ำ {{ formatCurrency(promotion.min_order_amount) }}</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.points_required > 0">
+              <i class="fas fa-coins"></i>
+              <span>ต้องใช้แต้มสะสม {{ promotion.points_required.toLocaleString() }} แต้ม</span>
+            </div>
+
+            <div class="condition-item">
+              <i class="fas fa-user"></i>
+              <span>ใช้ได้ {{ promotion.usage_limit_per_customer }} ครั้งต่อลูกค้า</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.is_birthday_special">
+              <i class="fas fa-birthday-cake"></i>
+              <span>เฉพาะเดือนเกิดของลูกค้า</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.is_first_order_special">
+              <i class="fas fa-star"></i>
+              <span>เฉพาะลูกค้าใหม่ (ออเดอร์แรก)</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.applicable_categories.length > 0">
+              <i class="fas fa-tags"></i>
+              <span>ใช้ได้กับหมวดหมู่สินค้าที่กำหนด</span>
+            </div>
+
+            <div class="condition-item" *ngIf="promotion.applicable_products.length > 0">
+              <i class="fas fa-box"></i>
+              <span>ใช้ได้กับสินค้าที่กำหนด</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics (Admin Only) -->
+        <div class="detail-section" *ngIf="isAdmin && promotionStats">
+          <h2>
+            <i class="fas fa-chart-bar"></i>
+            สถิติการใช้งาน
+          </h2>
+          
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-users"></i>
+              </div>
+              <div class="stat-info">
+                <h3>{{ promotionStats.statistics.total_usage.toLocaleString() }}</h3>
+                <p>ครั้งที่ใช้งาน</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-user-friends"></i>
+              </div>
+              <div class="stat-info">
+                <h3>{{ promotionStats.statistics.unique_customers.toLocaleString() }}</h3>
+                <p>ลูกค้าที่ใช้</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-money-bill-wave"></i>
+              </div>
+              <div class="stat-info">
+                <h3>{{ formatCurrency(promotionStats.statistics.total_discount_given) }}</h3>
+                <p>ส่วนลดรวม</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-calculator"></i>
+              </div>
+              <div class="stat-info">
+                <h3>{{ formatCurrency(promotionStats.statistics.avg_discount_per_use) }}</h3>
+                <p>ส่วนลดเฉลี่ย</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="usage-timeline" *ngIf="promotionStats.statistics.first_used">
+            <div class="timeline-item">
+              <label>ใช้งานครั้งแรก</label>
+              <div class="timeline-value">{{ formatDateTime(promotionStats.statistics.first_used) }}</div>
+            </div>
+            <div class="timeline-item" *ngIf="promotionStats.statistics.last_used">
+              <label>ใช้งานล่าสุด</label>
+              <div class="timeline-value">{{ formatDateTime(promotionStats.statistics.last_used) }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Section -->
+    <div class="action-section" *ngIf="canUsePromotion() && !isAdmin">
+      <div class="action-card">
+        <div class="action-content">
+          <h3>พร้อมใช้โปรโมชั่นนี้แล้ว!</h3>
+          <p>คัดลอกรหัสโปรโมชั่นและใช้ในการสั่งซื้อของคุณ</p>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" *ngIf="promotion.code">
+            <i class="fas fa-copy"></i>
+            คัดลอกรหัส: {{ promotion.code }}
+          </button>
+          <button class="btn btn-outline-primary">
+            <i class="fas fa-shopping-cart"></i>
+            เริ่มสั่งซื้อ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

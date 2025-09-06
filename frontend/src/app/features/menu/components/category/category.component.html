@@ -1,0 +1,139 @@
+<!-- Page Header -->
+<div class="page-header">
+  <div class="header-content">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumbs" *ngIf="breadcrumbs.length > 0">
+      <ol class="breadcrumb-list">
+        <li 
+          *ngFor="let crumb of breadcrumbs; let last = last" 
+          class="breadcrumb-item"
+          [class.active]="last">
+          <a 
+            *ngIf="crumb.route && !last" 
+            (click)="navigateToBreadcrumb(crumb.route)"
+            class="breadcrumb-link">
+            {{ crumb.label }}
+          </a>
+          <span *ngIf="!crumb.route || last">{{ crumb.label }}</span>
+          <i *ngIf="!last" class="fas fa-chevron-right breadcrumb-separator"></i>
+        </li>
+      </ol>
+    </nav>
+
+    <!-- Page Title and Actions -->
+    <div class="header-main">
+      <div class="title-section">
+        <h1 class="page-title">
+          <i [class]="getViewIcon()"></i>
+          {{ getViewTitle() }}
+        </h1>
+        
+        <!-- Statistics Summary (only show on list view) -->
+        <div class="stats-summary" *ngIf="currentView === 'list'">
+          <div class="stat-item">
+            <span class="stat-value">{{ categoryStats.total }}</span>
+            <span class="stat-label">ทั้งหมด</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ categoryStats.active }}</span>
+            <span class="stat-label">เปิดใช้งาน</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ categoryStats.withProducts }}</span>
+            <span class="stat-label">มีสินค้า</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="header-actions">
+        <!-- Back Button (show on form view) -->
+        <button 
+          *ngIf="canNavigateBack()" 
+          class="btn btn-secondary"
+          (click)="navigateToList()">
+          <i class="fas fa-arrow-left"></i>
+          กลับ
+        </button>
+
+        <!-- Create Button (show on list view) -->
+        <button 
+          *ngIf="currentView === 'list' && canCreateCategory()" 
+          class="btn btn-primary"
+          (click)="navigateToCreate()">
+          <i class="fas fa-plus"></i>
+          เพิ่มหมวดหมู่ใหม่
+        </button>
+
+        <!-- Refresh Button -->
+        <button 
+          class="btn btn-outline"
+          (click)="refreshCurrentView()"
+          title="รีเฟรช">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Error Alert -->
+<div class="alert alert-error" *ngIf="error">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn-close" (click)="clearError()">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังโหลด...</span>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content" *ngIf="!loading">
+  
+  <!-- Category List View -->
+  <div class="view-container" *ngIf="currentView === 'list'">
+    <app-category-list
+      (actionEvent)="onCategoryListAction($event)">
+    </app-category-list>
+  </div>
+
+  <!-- Category Form View -->
+  <div class="view-container" *ngIf="currentView === 'form'">
+    <app-category-form
+      [categoryId]="selectedCategoryId"
+      [mode]="formMode"
+      (formSubmit)="onCategoryFormSubmit($event)"
+      (formCancel)="onCategoryFormCancel()">
+    </app-category-form>
+  </div>
+
+</div>
+
+<!-- Quick Actions Floating Button (Mobile) -->
+<div class="floating-actions" *ngIf="currentView === 'list'">
+  <button 
+    class="fab fab-primary"
+    (click)="navigateToCreate()"
+    *ngIf="canCreateCategory()"
+    title="เพิ่มหมวดหมู่ใหม่">
+    <i class="fas fa-plus"></i>
+  </button>
+</div>
+
+<!-- View State Debug Info (Development Only) -->
+<!-- Remove this in production -->
+<div class="debug-info" *ngIf="false">
+  <h4>Debug Info:</h4>
+  <pre>{{ getCurrentRouteInfo() | json }}</pre>
+  <p>Current URL: {{ router.url }}</p>
+  <p>Current View: {{ currentView }}</p>
+  <p>Form Mode: {{ formMode }}</p>
+  <p>Selected ID: {{ selectedCategoryId }}</p>
+</div>

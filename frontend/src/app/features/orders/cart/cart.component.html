@@ -1,0 +1,395 @@
+<div class="cart-container">
+  <div class="cart-header">
+    <h2><i class="fas fa-shopping-cart"></i> ตะกร้าสินค้า</h2>
+    <button 
+      class="btn btn-outline-secondary btn-sm"
+      (click)="continueShopping()"
+      type="button">
+      <i class="fas fa-arrow-left"></i> เลือกสินค้าต่อ
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">กำลังโหลด...</span>
+    </div>
+    <p>กำลังโหลดตะกร้าสินค้า...</p>
+  </div>
+
+  <!-- Empty Cart -->
+  <div *ngIf="!loading && isCartEmpty" class="empty-cart">
+    <div class="empty-cart-icon">
+      <i class="fas fa-shopping-cart"></i>
+    </div>
+    <h3>ตะกร้าสินค้าว่างเปล่า</h3>
+    <p>เริ่มเลือกสินค้าที่คุณต้องการได้เลย</p>
+    <button 
+      class="btn btn-primary"
+      (click)="continueShopping()"
+      type="button">
+      <i class="fas fa-coffee"></i> เลือกสินค้า
+    </button>
+  </div>
+
+  <!-- Cart Items -->
+  <div *ngIf="!loading && !isCartEmpty" class="cart-content">
+    
+    <!-- Validation Issues -->
+    <div *ngIf="validationResult && !validationResult.valid" class="alert alert-warning">
+      <h6><i class="fas fa-exclamation-triangle"></i> ปัญหาในตะกร้าสินค้า</h6>
+      <ul class="mb-0">
+        <li *ngFor="let issue of validationResult.issues">
+          {{ issue.message }}
+        </li>
+      </ul>
+    </div>
+
+    <!-- Cart Items List -->
+    <div class="cart-items">
+      <div *ngFor="let item of cart.items; trackBy: trackByProductId" class="cart-item">
+        <div class="item-image">
+          <img 
+            [src]="item.imageUrl || '/assets/images/default-product.jpg'" 
+            [alt]="item.productName"
+            class="product-image">
+          <span *ngIf="!item.isAvailable" class="availability-badge">
+            ไม่พร้อมจำหน่าย
+          </span>
+        </div>
+
+        <div class="item-details">
+          <h5 class="item-name">{{ item.productName }}</h5>
+          <p class="item-category">{{ item.categoryName }}</p>
+          
+          <!-- Variants -->
+          <div *ngIf="item.selectedVariants.length > 0" class="item-variants">
+            <small class="text-muted">
+              <i class="fas fa-cog"></i> {{ getVariantDisplayText(item.selectedVariants) }}
+            </small>
+          </div>
+
+          <!-- Special Instructions -->
+          <div class="item-instructions">
+            <label class="form-label">คำสั่งพิเศษ:</label>
+            <textarea 
+              class="form-control form-control-sm"
+              [(ngModel)]="item.specialInstructions"
+              (blur)="updateSpecialInstructions(item, item.specialInstructions || '')"
+              placeholder="ระบุคำสั่งพิเศษ (ถ้ามี)"
+              rows="2">
+            </textarea>
+          </div>
+        </div>
+
+        <div class="item-controls">
+          <div class="price-info">
+            <div class="unit-price">
+              {{ formatCurrency(item.currentPrice) }} / ชิ้น
+            </div>
+            <div *ngIf="item.selectedVariants.length > 0" class="variant-price">
+              + {{ formatCurrency(item.selectedVariants.reduce((sum, v) => sum + v.priceModifier, 0)) }}
+            </div>
+          </div>
+
+          <div class="quantity-controls">
+            <button 
+              class="btn btn-outline-secondary btn-sm"
+              (click)="updateQuantity(item, item.quantity - 1)"
+              [disabled]="loading"
+              type="button">
+              <i class="fas fa-minus"></i>
+            </button>
+            <input 
+              type="number" 
+              class="form-control quantity-input"
+              [(ngModel)]="item.quantity"
+              (blur)="updateQuantity(item, item.quantity)"
+              min="1"
+              [disabled]="loading">
+            <button 
+              class="btn btn-outline-secondary btn-sm"
+              (click)="updateQuantity(item, item.quantity + 1)"
+              [disabled]="loading"
+              type="button">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+
+          <div class="item-total">
+            {{ formatCurrency(calculateItemTotal(item)) }}
+          </div>
+
+          <button 
+            class="btn btn-outline-danger btn-sm remove-btn"
+            (click)="removeItem(item)"
+            [disabled]="loading"
+            type="button"
+            title="ลบสินค้า">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart Summary -->
+    <div class="cart-summary">
+      <div class="summary-row">
+        <span>ยอดรวม ({{ cart.itemCount }} รายการ):</span>
+        <span>{{ formatCurrency(calculateSubtotal()) }}</span>
+      </div>
+      <div class="summary-row">
+        <span>ภาษี (10%):</span>
+        <span>{{ formatCurrency(calculateTax()) }}</span>
+      </div>
+      <div class="summary-row total-row">
+        <span>ยอดรวมทั้งสิ้น:</span>
+        <span>{{ formatCurrency(calculateTotal()) }}</span>
+      </div>
+    </div>
+
+    <!-- Cart Actions -->
+    <div class="cart-actions">
+      <button 
+        class="btn btn-outline-danger"
+        (click)="clearCart()"
+        [disabled]="loading"
+        type="button">
+        <i class="fas fa-trash"></i> ล้างตะกร้า
+      </button>
+      <button 
+        class="btn btn-primary"
+        (click)="proceedToCheckout()"
+        [disabled]="loading || cart.itemCount === 0"
+        type="button">
+        <i class="fas fa-credit-card"></i> ดำเนินการสั่งซื้อ
+      </button>
+    </div>
+  </div>
+
+  <!-- Checkout Form Modal -->
+  <div *ngIf="showCheckoutForm" class="checkout-modal">
+    <div class="checkout-modal-content">
+      <div class="checkout-header">
+        <h4><i class="fas fa-credit-card"></i> ข้อมูลการสั่งซื้อ</h4>
+        <button 
+          class="btn-close"
+          (click)="cancelCheckout()"
+          type="button"
+          aria-label="ปิด">
+        </button>
+      </div>
+
+      <form (ngSubmit)="submitOrder()" #checkoutFormRef="ngForm">
+        <div class="checkout-body">
+          
+          <!-- Order Type -->
+          <div class="form-group">
+            <label class="form-label">ประเภทการสั่งซื้อ *</label>
+            <div class="order-type-options">
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="dine_in"
+                  [(ngModel)]="checkoutForm.orderType" 
+                  name="orderType"
+                  value="dine_in">
+                <label class="form-check-label" for="dine_in">
+                  <i class="fas fa-utensils"></i> ทานที่ร้าน
+                </label>
+              </div>
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="takeaway"
+                  [(ngModel)]="checkoutForm.orderType" 
+                  name="orderType"
+                  value="takeaway">
+                <label class="form-check-label" for="takeaway">
+                  <i class="fas fa-shopping-bag"></i> ซื้อกลับ
+                </label>
+              </div>
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="delivery"
+                  [(ngModel)]="checkoutForm.orderType" 
+                  name="orderType"
+                  value="delivery">
+                <label class="form-check-label" for="delivery">
+                  <i class="fas fa-truck"></i> ส่งถึงที่
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Number (for dine_in) -->
+          <div *ngIf="checkoutForm.orderType === 'dine_in'" class="form-group">
+            <label for="tableNumber" class="form-label">หมายเลขโต๊ะ *</label>
+            <input 
+              type="text" 
+              class="form-control"
+              id="tableNumber"
+              [(ngModel)]="checkoutForm.tableNumber"
+              name="tableNumber"
+              placeholder="เช่น T01, A05"
+              required>
+          </div>
+
+          <!-- Delivery Address (for delivery) -->
+          <div *ngIf="checkoutForm.orderType === 'delivery'" class="form-group">
+            <label for="deliveryAddress" class="form-label">ที่อยู่จัดส่ง *</label>
+            <textarea 
+              class="form-control"
+              id="deliveryAddress"
+              [(ngModel)]="checkoutForm.deliveryAddress"
+              name="deliveryAddress"
+              placeholder="ระบุที่อยู่สำหรับจัดส่ง"
+              rows="3"
+              required>
+            </textarea>
+          </div>
+
+          <!-- Customer Info -->
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="customerName" class="form-label">ชื่อลูกค้า</label>
+                <input 
+                  type="text" 
+                  class="form-control"
+                  id="customerName"
+                  [(ngModel)]="checkoutForm.customerName"
+                  name="customerName"
+                  placeholder="ระบุชื่อลูกค้า">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="customerPhone" class="form-label">เบอร์โทรศัพท์</label>
+                <input 
+                  type="tel" 
+                  class="form-control"
+                  id="customerPhone"
+                  [(ngModel)]="checkoutForm.customerPhone"
+                  name="customerPhone"
+                  placeholder="เช่น 081-234-5678">
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="form-group">
+            <label class="form-label">วิธีการชำระเงิน *</label>
+            <div class="payment-method-options">
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="cash"
+                  [(ngModel)]="checkoutForm.paymentMethod" 
+                  name="paymentMethod"
+                  value="cash">
+                <label class="form-check-label" for="cash">
+                  <i class="fas fa-money-bill-wave"></i> เงินสด
+                </label>
+              </div>
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="card"
+                  [(ngModel)]="checkoutForm.paymentMethod" 
+                  name="paymentMethod"
+                  value="card">
+                <label class="form-check-label" for="card">
+                  <i class="fas fa-credit-card"></i> บัตรเครดิต/เดบิต
+                </label>
+              </div>
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="digital_wallet"
+                  [(ngModel)]="checkoutForm.paymentMethod" 
+                  name="paymentMethod"
+                  value="digital_wallet">
+                <label class="form-check-label" for="digital_wallet">
+                  <i class="fas fa-mobile-alt"></i> กระเป๋าเงินดิจิทัล
+                </label>
+              </div>
+              <div class="form-check">
+                <input 
+                  class="form-check-input" 
+                  type="radio" 
+                  id="points"
+                  [(ngModel)]="checkoutForm.paymentMethod" 
+                  name="paymentMethod"
+                  value="points">
+                <label class="form-check-label" for="points">
+                  <i class="fas fa-star"></i> แต้มสะสม
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Special Instructions -->
+          <div class="form-group">
+            <label for="specialInstructions" class="form-label">คำสั่งพิเศษ</label>
+            <textarea 
+              class="form-control"
+              id="specialInstructions"
+              [(ngModel)]="checkoutForm.specialInstructions"
+              name="specialInstructions"
+              placeholder="ระบุคำสั่งพิเศษสำหรับออเดอร์ (ถ้ามี)"
+              rows="3">
+            </textarea>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="checkout-summary">
+            <h6>สรุปการสั่งซื้อ</h6>
+            <div class="summary-item">
+              <span>ประเภท:</span>
+              <span>{{ getOrderTypeText(checkoutForm.orderType) }}</span>
+            </div>
+            <div class="summary-item">
+              <span>จำนวนรายการ:</span>
+              <span>{{ cart.itemCount }} รายการ</span>
+            </div>
+            <div class="summary-item">
+              <span>ยอดรวม:</span>
+              <span>{{ formatCurrency(calculateSubtotal()) }}</span>
+            </div>
+            <div class="summary-item">
+              <span>ภาษี:</span>
+              <span>{{ formatCurrency(calculateTax()) }}</span>
+            </div>
+            <div class="summary-item total">
+              <span>ยอดรวมทั้งสิ้น:</span>
+              <span>{{ formatCurrency(calculateTotal()) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="checkout-footer">
+          <button 
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="cancelCheckout()">
+            <i class="fas fa-times"></i> ยกเลิก
+          </button>
+          <button 
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!checkoutFormRef.form.valid">
+            <i class="fas fa-check"></i> ยืนยันการสั่งซื้อ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

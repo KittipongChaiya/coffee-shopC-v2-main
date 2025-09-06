@@ -1,0 +1,333 @@
+<!-- Header Section -->
+<div class="category-list-header">
+  <div class="header-top">
+    <h2 class="page-title">
+      <i class="fas fa-tags"></i>
+      จัดการหมวดหมู่สินค้า
+    </h2>
+    <div class="header-actions">
+      <button class="btn btn-primary" routerLink="/menu/categories/new">
+        <i class="fas fa-plus"></i>
+        เพิ่มหมวดหมู่ใหม่
+      </button>
+      <button class="btn btn-secondary" (click)="refresh()" [disabled]="loading">
+        <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+        รีเฟรช
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-cards" *ngIf="stats">
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-tags"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.total_categories }}</div>
+        <div class="stat-label">หมวดหมู่ทั้งหมด</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon active">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.active_categories }}</div>
+        <div class="stat-label">หมวดหมู่ที่ใช้งาน</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon products">
+        <i class="fas fa-coffee"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.total_products }}</div>
+        <div class="stat-label">สินค้าทั้งหมด</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon empty">
+        <i class="fas fa-folder-open"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-number">{{ stats.empty_categories }}</div>
+        <div class="stat-label">หมวดหมู่ว่าง</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Error Alert -->
+<div class="alert alert-error" *ngIf="error">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn-close" (click)="clearError()">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Filters and Search -->
+<div class="filters-section">
+  <div class="search-box">
+    <i class="fas fa-search"></i>
+    <input 
+      type="text" 
+      placeholder="ค้นหาหมวดหมู่..." 
+      [(ngModel)]="searchTerm" 
+      (input)="onSearch()"
+      class="search-input">
+  </div>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label class="checkbox-label">
+        <input 
+          type="checkbox" 
+          [(ngModel)]="showInactive" 
+          (change)="onFilterChange()">
+        <span class="checkmark"></span>
+        แสดงหมวดหมู่ที่ไม่ใช้งาน
+      </label>
+    </div>
+
+    <div class="filter-group">
+      <label>กรองตามสินค้า:</label>
+      <select [(ngModel)]="filterByProducts" (change)="onFilterChange()" class="select-input">
+        <option value="all">ทั้งหมด</option>
+        <option value="with_products">มีสินค้า</option>
+        <option value="empty">ไม่มีสินค้า</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>เรียงตาม:</label>
+      <select [(ngModel)]="sortBy" (change)="onSortChange()" class="select-input">
+        <option value="sort_order">ลำดับการแสดง</option>
+        <option value="name">ชื่อหมวดหมู่</option>
+        <option value="created_at">วันที่สร้าง</option>
+        <option value="product_count">จำนวนสินค้า</option>
+      </select>
+      <button 
+        class="btn btn-icon" 
+        (click)="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; onSortChange()">
+        <i class="fas" [class.fa-sort-up]="sortDirection === 'asc'" [class.fa-sort-down]="sortDirection === 'desc'"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="bulk-actions" *ngIf="showBulkActions">
+  <div class="bulk-info">
+    <span>เลือกแล้ว {{ selectedCategories.size }} รายการ</span>
+    <button class="btn btn-link" (click)="clearSelection()">ยกเลิกการเลือก</button>
+  </div>
+  <div class="bulk-buttons">
+    <button class="btn btn-secondary" (click)="bulkToggleActive()">
+      <i class="fas fa-toggle-on"></i>
+      เปลี่ยนสถานะ
+    </button>
+    <button class="btn btn-danger" (click)="bulkDelete()">
+      <i class="fas fa-trash"></i>
+      ลบที่เลือก
+    </button>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังโหลดข้อมูล...</span>
+  </div>
+</div>
+
+<!-- Categories Grid -->
+<div class="categories-grid" *ngIf="!loading">
+  <!-- Select All Header -->
+  <div class="grid-header" *ngIf="filteredCategories.length > 0">
+    <label class="checkbox-label">
+      <input 
+        type="checkbox" 
+        [checked]="selectedCategories.size === filteredCategories.length && filteredCategories.length > 0"
+        [indeterminate]="selectedCategories.size > 0 && selectedCategories.size < filteredCategories.length"
+        (change)="selectAll()">
+      <span class="checkmark"></span>
+      เลือกทั้งหมด ({{ filteredCategories.length }} รายการ)
+    </label>
+    <button class="btn btn-secondary btn-sm" (click)="openReorderModal()">
+      <i class="fas fa-sort"></i>
+      จัดเรียงลำดับ
+    </button>
+  </div>
+
+  <!-- Category Cards -->
+  <div class="category-card" *ngFor="let category of filteredCategories; trackBy: trackByCategory">
+    <div class="card-header">
+      <label class="checkbox-label">
+        <input 
+          type="checkbox" 
+          [checked]="selectedCategories.has(category.id)"
+          (change)="toggleSelection(category.id)">
+        <span class="checkmark"></span>
+      </label>
+      <div class="category-status">
+        <span class="status-badge" [class.active]="category.is_active" [class.inactive]="!category.is_active">
+          {{ category.is_active ? 'ใช้งาน' : 'ไม่ใช้งาน' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="card-image">
+      <img 
+        [src]="getThumbnailUrl(category.image_url)" 
+        [alt]="category.name"
+        class="category-image"
+        loading="lazy">
+      <div class="image-overlay">
+        <button class="btn btn-icon" routerLink="/menu/categories/{{ category.id }}/edit">
+          <i class="fas fa-edit"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-content">
+      <h3 class="category-name">{{ category.name }}</h3>
+      <p class="category-description" *ngIf="category.description">
+        {{ category.description }}
+      </p>
+      
+      <div class="category-stats">
+        <div class="stat-item">
+          <i class="fas fa-coffee"></i>
+          <span>{{ category.product_count || 0 }} สินค้า</span>
+        </div>
+        <div class="stat-item">
+          <i class="fas fa-eye"></i>
+          <span>{{ category.available_product_count || 0 }} พร้อมขาย</span>
+        </div>
+        <div class="stat-item">
+          <i class="fas fa-sort-numeric-up"></i>
+          <span>ลำดับ {{ category.sort_order }}</span>
+        </div>
+      </div>
+
+      <div class="category-meta">
+        <small class="text-muted">
+          สร้างเมื่อ {{ formatDate(category.created_at) }}
+        </small>
+      </div>
+    </div>
+
+    <div class="card-actions">
+      <button 
+        class="btn btn-sm" 
+        [class.btn-success]="!category.is_active"
+        [class.btn-warning]="category.is_active"
+        (click)="toggleActive(category)">
+        <i class="fas" [class.fa-eye]="!category.is_active" [class.fa-eye-slash]="category.is_active"></i>
+        {{ category.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }}
+      </button>
+      
+      <button class="btn btn-primary btn-sm" routerLink="/menu/categories/{{ category.id }}/edit">
+        <i class="fas fa-edit"></i>
+        แก้ไข
+      </button>
+      
+      <button class="btn btn-info btn-sm" routerLink="/menu/products" [queryParams]="{category: category.id}">
+        <i class="fas fa-coffee"></i>
+        ดูสินค้า
+      </button>
+      
+      <div class="dropdown">
+        <button class="btn btn-secondary btn-sm dropdown-toggle">
+          <i class="fas fa-ellipsis-v"></i>
+        </button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" *ngIf="!category.is_active" (click)="restoreCategory(category)">
+            <i class="fas fa-undo"></i>
+            กู้คืน
+          </button>
+          <button class="dropdown-item text-danger" (click)="confirmDelete(category)">
+            <i class="fas fa-trash"></i>
+            ลบ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredCategories.length === 0">
+    <div class="empty-icon">
+      <i class="fas fa-folder-open"></i>
+    </div>
+    <h3>ไม่พบหมวดหมู่</h3>
+    <p *ngIf="searchTerm">ไม่พบหมวดหมู่ที่ตรงกับคำค้นหา "{{ searchTerm }}"</p>
+    <p *ngIf="!searchTerm">ยังไม่มีหมวดหมู่ในระบบ</p>
+    <button class="btn btn-primary" routerLink="/menu/categories/new">
+      <i class="fas fa-plus"></i>
+      เพิ่มหมวดหมู่แรก
+    </button>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>ยืนยันการลบหมวดหมู่</h3>
+      <button class="btn btn-icon" (click)="closeDeleteModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>คุณต้องการลบหมวดหมู่ <strong>{{ categoryToDelete?.name }}</strong> หรือไม่?</p>
+      <p class="text-warning" *ngIf="categoryToDelete && (categoryToDelete.product_count || 0) > 0">
+        <i class="fas fa-exclamation-triangle"></i>
+        หมวดหมู่นี้มีสินค้า {{ categoryToDelete.product_count }} รายการ การลบจะทำให้สินค้าเหล่านี้ไม่สามารถเข้าถึงได้
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeDeleteModal()">ยกเลิก</button>
+      <button class="btn btn-danger" (click)="deleteCategory()">
+        <i class="fas fa-trash"></i>
+        ลบหมวดหมู่
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Reorder Modal -->
+<div class="modal-overlay" *ngIf="showReorderModal" (click)="closeReorderModal()">
+  <div class="modal modal-large" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>จัดเรียงลำดับหมวดหมู่</h3>
+      <button class="btn btn-icon" (click)="closeReorderModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>ลากและวางเพื่อจัดเรียงลำดับหมวดหมู่</p>
+      <!-- Reorder component will be implemented separately -->
+      <div class="reorder-list">
+        <div class="reorder-item" *ngFor="let category of categories; let i = index">
+          <div class="drag-handle">
+            <i class="fas fa-grip-vertical"></i>
+          </div>
+          <img [src]="getThumbnailUrl(category.image_url)" [alt]="category.name" class="item-image">
+          <span class="item-name">{{ category.name }}</span>
+          <span class="item-order">{{ i + 1 }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeReorderModal()">ยกเลิก</button>
+      <button class="btn btn-primary" (click)="onReorderSave([])">
+        <i class="fas fa-save"></i>
+        บันทึก
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+<div class="unauthorized-container">
+  <mat-card class="unauthorized-card">
+    <mat-card-content>
+      <div class="unauthorized-content">
+        <mat-icon class="unauthorized-icon">block</mat-icon>
+        <h1>403</h1>
+        <h2>ไม่มีสิทธิ์เข้าถึง</h2>
+        <p>ขออภัย คุณไม่มีสิทธิ์ในการเข้าถึงหน้านี้</p>
+        <div class="unauthorized-actions">
+          <button mat-raised-button color="primary" routerLink="/dashboard">
+            <mat-icon>home</mat-icon>
+            กลับหน้าหลัก
+          </button>
+          <button mat-button (click)="logout()" color="warn">
+            <mat-icon>logout</mat-icon>
+            ออกจากระบบ
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

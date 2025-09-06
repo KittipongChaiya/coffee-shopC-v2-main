@@ -1,0 +1,289 @@
+<!-- Page Header -->
+<div class="page-header">
+  <div class="header-content">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumbs" *ngIf="breadcrumbs.length > 0">
+      <ol class="breadcrumb-list">
+        <li 
+          *ngFor="let crumb of breadcrumbs; let last = last" 
+          class="breadcrumb-item"
+          [class.active]="last">
+          <a 
+            *ngIf="crumb.route && !last" 
+            (click)="navigateToBreadcrumb(crumb.route)"
+            class="breadcrumb-link">
+            {{ crumb.label }}
+          </a>
+          <span *ngIf="!crumb.route || last">{{ crumb.label }}</span>
+          <i *ngIf="!last" class="fas fa-chevron-right breadcrumb-separator"></i>
+        </li>
+      </ol>
+    </nav>
+
+    <!-- Page Title and Actions -->
+    <div class="header-main">
+      <div class="title-section">
+        <h1 class="page-title">
+          <i [class]="getViewIcon()"></i>
+          {{ getViewTitle() }}
+        </h1>
+        
+        <!-- Context Info -->
+        <div class="context-info" *ngIf="contextInfo">
+          <i class="fas fa-info-circle"></i>
+          <span>{{ contextInfo }}</span>
+        </div>
+
+        <!-- Statistics Summary (only show on list view) -->
+        <div class="stats-summary" *ngIf="currentView === 'list'">
+          <div class="stat-item">
+            <span class="stat-value">{{ productStats.total }}</span>
+            <span class="stat-label">ทั้งหมด</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ productStats.available }}</span>
+            <span class="stat-label">พร้อมขาย</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ productStats.featured }}</span>
+            <span class="stat-label">แนะนำ</span>
+          </div>
+          <div class="stat-item" *ngIf="hasCategoryFilter">
+            <span class="stat-value">{{ totalProductsInCurrentCategory }}</span>
+            <span class="stat-label">ในหมวดนี้</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="header-actions">
+        <!-- Back Button (show on form view) -->
+        <button 
+          *ngIf="canNavigateBack()" 
+          class="btn btn-secondary"
+          (click)="navigateToList()">
+          <i class="fas fa-arrow-left"></i>
+          กลับ
+        </button>
+
+        <!-- Category Filter Clear (show when filtering) -->
+        <button 
+          *ngIf="hasCategoryFilter && currentView === 'list'" 
+          class="btn btn-outline"
+          (click)="clearCategoryFilter()">
+          <i class="fas fa-times"></i>
+          ล้างตัวกรอง
+        </button>
+
+        <!-- Create Button (show on list view) -->
+        <button 
+          *ngIf="currentView === 'list' && canCreateProduct()" 
+          class="btn btn-primary"
+          (click)="navigateToCreate()">
+          <i class="fas fa-plus"></i>
+          เพิ่มสินค้าใหม่
+        </button>
+
+        <!-- Refresh Button -->
+        <button 
+          class="btn btn-outline"
+          (click)="refreshCurrentView()"
+          title="รีเฟรช">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Category Context Bar (show on list view with categories) -->
+<div class="category-context" *ngIf="showCategoryContext && currentView === 'list'">
+  <div class="context-content">
+    <div class="context-left">
+      <h3 class="context-title">
+        <i class="fas fa-tags"></i>
+        หมวดหมู่สินค้า
+      </h3>
+      <p class="context-subtitle">เลือกหมวดหมู่เพื่อกรองสินค้า</p>
+    </div>
+
+    <div class="category-filters">
+      <!-- All Products Button -->
+      <button 
+        class="category-filter-btn"
+        [class.active]="!hasCategoryFilter"
+        (click)="clearCategoryFilter()">
+        <i class="fas fa-th-large"></i>
+        <span class="filter-name">ทั้งหมด</span>
+        <span class="filter-count">{{ productStats.total }}</span>
+      </button>
+
+      <!-- Category Filter Buttons -->
+      <button 
+        *ngFor="let category of availableCategories"
+        class="category-filter-btn"
+        [class.active]="selectedCategoryId === category.id"
+        (click)="navigateToCategory(category.id)">
+        <i class="fas fa-folder"></i>
+        <span class="filter-name">{{ category.name }}</span>
+        <span class="filter-count">{{ getCategoryProductCount(category.id) }}</span>
+      </button>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions" *ngIf="canManageCategories()">
+      <button 
+        class="btn btn-sm btn-link"
+        routerLink="/menu/categories"
+        title="จัดการหมวดหมู่">
+        <i class="fas fa-cog"></i>
+        จัดการหมวดหมู่
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Error Alert -->
+<div class="alert alert-error" *ngIf="error">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn-close" (click)="clearError()">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังโหลด...</span>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content" *ngIf="!loading">
+  
+  <!-- Product List View -->
+  <div class="view-container" *ngIf="currentView === 'list'">
+    <app-product-list
+      (actionEvent)="onProductListAction($event)">
+    </app-product-list>
+  </div>
+
+  <!-- Product Form View -->
+  <div class="view-container" *ngIf="currentView === 'form'">
+    <app-product-form
+      [productId]="selectedProductId"
+      [mode]="formMode"
+      (formSubmit)="onProductFormSubmit($event)"
+      (formCancel)="onProductFormCancel()">
+    </app-product-form>
+  </div>
+
+</div>
+
+<!-- Category Quick Actions Sidebar (Desktop) -->
+<div class="category-sidebar" *ngIf="currentView === 'list' && availableCategories.length > 0">
+  <div class="sidebar-content">
+    <h4 class="sidebar-title">
+      <i class="fas fa-tags"></i>
+      หมวดหมู่
+    </h4>
+
+    <div class="sidebar-categories">
+      <!-- All Products -->
+      <div 
+        class="sidebar-category"
+        [class.active]="!hasCategoryFilter"
+        (click)="clearCategoryFilter()">
+        <div class="category-info">
+          <i class="fas fa-th-large category-icon"></i>
+          <span class="category-name">ทั้งหมด</span>
+        </div>
+        <span class="category-count">{{ productStats.total }}</span>
+      </div>
+
+      <!-- Individual Categories -->
+      <div 
+        *ngFor="let category of availableCategories"
+        class="sidebar-category"
+        [class.active]="selectedCategoryId === category.id"
+        (click)="navigateToCategory(category.id)">
+        <div class="category-info">
+          <i class="fas fa-folder category-icon"></i>
+          <span class="category-name">{{ category.name }}</span>
+        </div>
+        <div class="category-actions">
+          <span class="category-count">{{ getCategoryProductCount(category.id) }}</span>
+          <button 
+            class="btn btn-icon btn-sm category-action"
+            (click)="$event.stopPropagation(); quickCreateInCategory(category.id)"
+            title="เพิ่มสินค้าในหมวดนี้">
+            <i class="fas fa-plus"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <button 
+        class="btn btn-sm btn-outline w-100"
+        routerLink="/menu/categories"
+        *ngIf="canManageCategories()">
+        <i class="fas fa-cog"></i>
+        จัดการหมวดหมู่
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions Floating Button (Mobile) -->
+<div class="floating-actions" *ngIf="currentView === 'list'">
+  <div class="fab-group">
+    <!-- Main FAB -->
+    <button 
+      class="fab fab-primary"
+      (click)="navigateToCreate()"
+      *ngIf="canCreateProduct()"
+      title="เพิ่มสินค้าใหม่">
+      <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- Category FAB (if filtering) -->
+    <button 
+      class="fab fab-secondary"
+      (click)="clearCategoryFilter()"
+      *ngIf="hasCategoryFilter"
+      title="แสดงทั้งหมด">
+      <i class="fas fa-th-large"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Current Filter Display (Mobile) -->
+<div class="current-filter-mobile" *ngIf="hasCategoryFilter && currentView === 'list'">
+  <div class="filter-content">
+    <div class="filter-info">
+      <i class="fas fa-filter"></i>
+      <span>กรองตาม: <strong>{{ currentCategoryFilter?.name }}</strong></span>
+    </div>
+    <button class="btn btn-sm btn-outline" (click)="clearCategoryFilter()">
+      <i class="fas fa-times"></i>
+      ล้าง
+    </button>
+  </div>
+</div>
+
+<!-- View State Debug Info (Development Only) -->
+<!-- Remove this in production -->
+<div class="debug-info" *ngIf="false">
+  <h4>Debug Info:</h4>
+  <pre>{{ getCurrentRouteInfo() | json }}</pre>
+  <p>Current URL: {{ router.url }}</p>
+  <p>Current View: {{ currentView }}</p>
+  <p>Form Mode: {{ formMode }}</p>
+  <p>Selected Product ID: {{ selectedProductId }}</p>
+  <p>Selected Category ID: {{ selectedCategoryId }}</p>
+  <p>Available Categories: {{ availableCategories.length }}</p>
+</div>

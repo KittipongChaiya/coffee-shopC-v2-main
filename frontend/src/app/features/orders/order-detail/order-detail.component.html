@@ -1,0 +1,361 @@
+<div class="container-fluid py-4">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">กำลังโหลด...</span>
+    </div>
+    <p class="mt-2">กำลังโหลดข้อมูลออเดอร์...</p>
+  </div>
+
+  <!-- Order Details -->
+  <div *ngIf="!loading && order" class="row">
+    <!-- Header -->
+    <div class="col-12 mb-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <button class="btn btn-outline-secondary me-3" (click)="goBack()">
+            <i class="fas fa-arrow-left me-2"></i>กลับ
+          </button>
+          <h2 class="d-inline-block mb-0">รายละเอียดออเดอร์ {{ order.orderNumber }}</h2>
+        </div>
+        <div class="d-flex gap-2">
+          <!-- Status Badge -->
+          <span [class]="getStatusBadgeClass(order.status)">
+            {{ getOrderStatusText(order.status) }}
+          </span>
+          <!-- Payment Badge -->
+          <span [class]="getPaymentBadgeClass(order.paymentStatus)">
+            {{ getPaymentStatusText(order.paymentStatus) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Information -->
+    <div class="col-lg-8 mb-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">ข้อมูลออเดอร์</h5>
+          <div class="btn-group" *ngIf="isStaffOrAdmin() && canUpdateOrder()">
+            <button class="btn btn-sm btn-outline-primary dropdown-toggle" 
+                    data-bs-toggle="dropdown" 
+                    [disabled]="updating">
+              อัปเดตสถานะ
+            </button>
+            <ul class="dropdown-menu">
+              <li *ngFor="let status of getNextStatuses()">
+                <a class="dropdown-item" 
+                   (click)="openStatusModal(status)">
+                  {{ getOrderStatusText(status) }}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <p><strong>หมายเลขออเดอร์:</strong> {{ order.orderNumber }}</p>
+              <p><strong>ประเภทออเดอร์:</strong> {{ getOrderTypeText(order.orderType) }}</p>
+              <p><strong>สถานะ:</strong> 
+                <span [class]="getStatusBadgeClass(order.status)">
+                  {{ getOrderStatusText(order.status) }}
+                </span>
+              </p>
+              <p><strong>สถานะการชำระเงิน:</strong> 
+                <span [class]="getPaymentBadgeClass(order.paymentStatus)">
+                  {{ getPaymentStatusText(order.paymentStatus) }}
+                </span>
+              </p>
+              <p><strong>วิธีการชำระเงิน:</strong> {{ order.paymentMethod || '-' }}</p>
+            </div>
+            <div class="col-md-6">
+              <p><strong>ชื่อลูกค้า:</strong> {{ order.customerName || '-' }}</p>
+              <p><strong>เบอร์โทรศัพท์:</strong> {{ order.customerPhone || '-' }}</p>
+              <p *ngIf="order.tableNumber"><strong>หมายเลขโต๊ะ:</strong> {{ order.tableNumber }}</p>
+              <p *ngIf="order.deliveryAddress"><strong>ที่อยู่จัดส่ง:</strong> {{ order.deliveryAddress }}</p>
+              <p><strong>วันที่สั่ง:</strong> {{ formatDateTime(order.createdAt) }}</p>
+              <p *ngIf="order.estimatedReadyTime"><strong>เวลาที่คาดว่าจะเสร็จ:</strong> {{ formatTime(order.estimatedReadyTime) }}</p>
+              <p *ngIf="order.completedAt"><strong>เวลาที่เสร็จสิ้น:</strong> {{ formatDateTime(order.completedAt) }}</p>
+            </div>
+          </div>
+          
+          <div *ngIf="order.specialInstructions" class="mt-3">
+            <strong>คำขอพิเศษ:</strong>
+            <p class="text-muted">{{ order.specialInstructions }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="col-lg-4 mb-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">สรุปยอดเงิน</h5>
+          <button *ngIf="isStaffOrAdmin() && order.paymentStatus !== 'paid'" 
+                  class="btn btn-sm btn-outline-success"
+                  (click)="openPaymentModal()"
+                  [disabled]="updating">
+            อัปเดตการชำระเงิน
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-2">
+            <span>ยอดรวม (ไม่รวมภาษี):</span>
+            <span>{{ formatCurrency(order.subtotal) }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2" *ngIf="order.discountAmount > 0">
+            <span>ส่วนลด:</span>
+            <span class="text-success">-{{ formatCurrency(order.discountAmount) }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>ภาษี (10%):</span>
+            <span>{{ formatCurrency(order.taxAmount) }}</span>
+          </div>
+          <hr>
+          <div class="d-flex justify-content-between fw-bold">
+            <span>ยอดรวมทั้งสิ้น:</span>
+            <span class="text-primary">{{ formatCurrency(order.totalAmount) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">รายการสินค้า</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="orderItems.length === 0" class="text-center py-4 text-muted">
+            ไม่มีรายการสินค้า
+          </div>
+          
+          <div *ngIf="orderItems.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>สินค้า</th>
+                  <th>ราคาต่อหน่วย</th>
+                  <th>จำนวน</th>
+                  <th>ตัวเลือกเพิ่มเติม</th>
+                  <th class="text-end">รวม</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of orderItems; trackBy: trackByItemId">
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <img *ngIf="item.productImage" 
+                           [src]="item.productImage" 
+                           [alt]="item.productName"
+                           class="rounded me-3"
+                           style="width: 50px; height: 50px; object-fit: cover;">
+                      <div>
+                        <h6 class="mb-0">{{ item.productName }}</h6>
+                        <small class="text-muted" *ngIf="item.specialInstructions">
+                          {{ item.specialInstructions }}
+                        </small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ formatCurrency(item.unitPrice) }}</td>
+                  <td>
+                    <span class="badge bg-secondary">{{ item.quantity }}</span>
+                  </td>
+                  <td>
+                    <div *ngIf="item.variants && item.variants.length > 0">
+                      <small *ngFor="let variant of item.variants" class="d-block">
+                        {{ variant.variantName }}: {{ variant.optionName }}
+                        <span *ngIf="variant.additionalPrice > 0" class="text-success">
+                          (+{{ formatCurrency(variant.additionalPrice) }})
+                        </span>
+                      </small>
+                    </div>
+                    <span *ngIf="!item.variants || item.variants.length === 0" class="text-muted">-</span>
+                  </td>
+                  <td class="text-end fw-bold">
+                    {{ formatCurrency(calculateItemTotal(item)) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="col-12 mt-4" *ngIf="canCancelOrder()">
+      <div class="text-center">
+        <button class="btn btn-danger" 
+                (click)="openCancelModal()"
+                [disabled]="updating">
+          <i class="fas fa-times me-2"></i>ยกเลิกออเดอร์
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && !order" class="text-center py-5">
+    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+    <h4>ไม่พบข้อมูลออเดอร์</h4>
+    <p class="text-muted">ออเดอร์ที่คุณค้นหาไม่พบในระบบ</p>
+    <button class="btn btn-primary" (click)="goBack()">
+      กลับไปหน้ารายการออเดอร์
+    </button>
+  </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal fade" 
+     [class.show]="showStatusModal" 
+     [style.display]="showStatusModal ? 'block' : 'none'"
+     tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">อัปเดตสถานะออเดอร์</h5>
+        <button type="button" class="btn-close" (click)="closeStatusModal()"></button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="updateOrderStatus()">
+          <div class="mb-3">
+            <label class="form-label">สถานะใหม่</label>
+            <select class="form-select" [(ngModel)]="selectedStatus" name="status" required>
+              <option value="">เลือกสถานะ</option>
+              <option *ngFor="let status of getNextStatuses()" [value]="status">
+                {{ getOrderStatusText(status) }}
+              </option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">หมายเหตุ (ไม่บังคับ)</label>
+            <textarea class="form-control" 
+                      [(ngModel)]="statusNote" 
+                      name="note"
+                      rows="3"
+                      placeholder="ระบุหมายเหตุเพิ่มเติม..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeStatusModal()">
+          ยกเลิก
+        </button>
+        <button type="button" 
+                class="btn btn-primary" 
+                (click)="updateOrderStatus()"
+                [disabled]="!selectedStatus || updating">
+          <span *ngIf="updating" class="spinner-border spinner-border-sm me-2"></span>
+          อัปเดต
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Update Modal -->
+<div class="modal fade" 
+     [class.show]="showPaymentModal" 
+     [style.display]="showPaymentModal ? 'block' : 'none'"
+     tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">อัปเดตสถานะการชำระเงิน</h5>
+        <button type="button" class="btn-close" (click)="closePaymentModal()"></button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="updatePaymentStatus()">
+          <div class="mb-3">
+            <label class="form-label">สถานะการชำระเงิน</label>
+            <select class="form-select" [(ngModel)]="selectedPaymentStatus" name="paymentStatus" required>
+              <option value="">เลือกสถานะ</option>
+              <option value="pending">รอชำระเงิน</option>
+              <option value="paid">ชำระเงินแล้ว</option>
+              <option value="failed">ชำระเงินไม่สำเร็จ</option>
+              <option value="refunded">คืนเงินแล้ว</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">วิธีการชำระเงิน</label>
+            <select class="form-select" [(ngModel)]="selectedPaymentMethod" name="paymentMethod">
+              <option value="">เลือกวิธีการชำระเงิน</option>
+              <option value="cash">เงินสด</option>
+              <option value="card">บัตรเครดิต/เดบิต</option>
+              <option value="mobile_banking">Mobile Banking</option>
+              <option value="qr_code">QR Code</option>
+              <option value="bank_transfer">โอนเงิน</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closePaymentModal()">
+          ยกเลิก
+        </button>
+        <button type="button" 
+                class="btn btn-success" 
+                (click)="updatePaymentStatus()"
+                [disabled]="!selectedPaymentStatus || updating">
+          <span *ngIf="updating" class="spinner-border spinner-border-sm me-2"></span>
+          อัปเดต
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" 
+     [class.show]="showCancelModal" 
+     [style.display]="showCancelModal ? 'block' : 'none'"
+     tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">ยกเลิกออเดอร์</h5>
+        <button type="button" class="btn-close" (click)="closeCancelModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          คุณแน่ใจหรือไม่ที่จะยกเลิกออเดอร์นี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้
+        </div>
+        <form (ngSubmit)="cancelOrder()">
+          <div class="mb-3">
+            <label class="form-label">เหตุผลในการยกเลิก</label>
+            <textarea class="form-control" 
+                      [(ngModel)]="cancelReason" 
+                      name="reason"
+                      rows="3"
+                      placeholder="ระบุเหตุผลในการยกเลิกออเดอร์..."
+                      required></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeCancelModal()">
+          ยกเลิก
+        </button>
+        <button type="button" 
+                class="btn btn-danger" 
+                (click)="cancelOrder()"
+                [disabled]="!cancelReason.trim() || updating">
+          <span *ngIf="updating" class="spinner-border spinner-border-sm me-2"></span>
+          ยืนยันการยกเลิก
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Backdrop -->
+<div *ngIf="showStatusModal || showPaymentModal || showCancelModal" 
+     class="modal-backdrop fade show"
+     (click)="showStatusModal ? closeStatusModal() : showPaymentModal ? closePaymentModal() : closeCancelModal()">
+</div>

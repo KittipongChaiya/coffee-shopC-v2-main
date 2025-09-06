@@ -1,0 +1,399 @@
+<!-- Grid View -->
+<div 
+  *ngIf="viewMode === 'grid'" 
+  class="products-grid"
+  [@listAnimation]="animationState">
+  
+  <div 
+    *ngFor="let product of paginatedProducts; trackBy: trackByProductId"
+    [class]="getProductCardClass(product)"
+    (click)="onProductClick(product)"
+    (keydown)="onProductKeydown($event, product)"
+    [attr.aria-label]="getProductAriaLabel(product)"
+    tabindex="0"
+    role="button"
+    [@cardHover]>
+    
+    <!-- Product Image -->
+    <div class="product-image-container">
+      <img 
+        [src]="getProductImage(product)" 
+        [alt]="product.name"
+        class="product-image"
+        (load)="onImageLoad($event, product)"
+        (error)="onImageError($event, product)"
+        loading="lazy">
+      
+      <!-- Product Badges -->
+      <div class="product-badges">
+        <span 
+          *ngIf="product.is_featured" 
+          class="badge badge-featured">
+          <i class="fas fa-star"></i>
+          แนะนำ
+        </span>
+        <span 
+          *ngIf="!product.is_available" 
+          class="badge badge-unavailable">
+          <i class="fas fa-times"></i>
+          หมด
+        </span>
+      </div>
+      
+      <!-- Quick Actions Overlay -->
+      <div class="quick-actions-overlay">
+        <button 
+          class="quick-action-btn view-btn"
+          (click)="onViewProductClick(product, $event)"
+          (keydown)="onProductKeydown($event, product)"
+          title="ดูรายละเอียด"
+          tabindex="-1">
+          <i class="fas fa-eye"></i>
+        </button>
+        <button 
+          class="quick-action-btn cart-btn"
+          [disabled]="!product.is_available || isProductLoading(product.id)"
+          (click)="onAddToCartClick(product, $event)"
+          (keydown)="onAddToCartKeydown($event, product)"
+          [attr.aria-label]="getAddToCartAriaLabel(product)"
+          title="เพิ่มลงตะกร้า"
+          tabindex="-1">
+          <i 
+            *ngIf="!isProductLoading(product.id)" 
+            class="fas fa-shopping-cart"></i>
+          <i 
+            *ngIf="isProductLoading(product.id)" 
+            class="fas fa-spinner fa-spin"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Product Info -->
+    <div class="product-info">
+      <div class="product-header">
+        <h3 class="product-name">{{ product.name }}</h3>
+        <div class="product-category">{{ getCategoryName(product.category_id) }}</div>
+      </div>
+      
+      <p 
+        *ngIf="product.description" 
+        class="product-description">
+        {{ product.description }}
+      </p>
+      
+      <!-- Product Tags -->
+      <div 
+        *ngIf="hasProductTags(product)" 
+        class="product-tags">
+        <span 
+          *ngFor="let tag of getProductTags(product)" 
+          class="product-tag">
+          {{ tag }}
+        </span>
+      </div>
+      
+      <!-- Nutrition Info -->
+      <div 
+        *ngIf="hasNutritionInfo(product)" 
+        class="nutrition-info">
+        <span 
+          *ngIf="product.preparation_time" 
+          class="prep-time">
+          <i class="fas fa-clock"></i>
+          {{ getPreparationTimeText(product) }}
+        </span>
+        <span 
+          *ngIf="product.calories" 
+          class="calories">
+          <i class="fas fa-fire"></i>
+          {{ getCaloriesText(product) }}
+        </span>
+      </div>
+      
+      <!-- Product Footer -->
+      <div class="product-footer">
+        <div class="price-section">
+          <span class="product-price">{{ formatPrice(product.price) }}</span>
+          <span 
+            class="availability-status"
+            [class]="getAvailabilityClass(product)">
+            {{ getAvailabilityText(product) }}
+          </span>
+        </div>
+        
+        <button 
+          class="add-to-cart-btn"
+          [disabled]="!product.is_available || isProductLoading(product.id)"
+          (click)="onAddToCartClick(product, $event)"
+          (keydown)="onAddToCartKeydown($event, product)"
+          [attr.aria-label]="getAddToCartAriaLabel(product)">
+          <i 
+            *ngIf="!isProductLoading(product.id)" 
+            class="fas fa-plus"></i>
+          <i 
+            *ngIf="isProductLoading(product.id)" 
+            class="fas fa-spinner fa-spin"></i>
+          <span *ngIf="!isMobile">เพิ่มลงตะกร้า</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- List View -->
+<div 
+  *ngIf="viewMode === 'list'" 
+  class="products-list"
+  [@listAnimation]="animationState">
+  
+  <div 
+    *ngFor="let product of paginatedProducts; trackBy: trackByProductId"
+    [class]="getProductCardClass(product) + ' list-item'"
+    (click)="onProductClick(product)"
+    (keydown)="onProductKeydown($event, product)"
+    [attr.aria-label]="getProductAriaLabel(product)"
+    tabindex="0"
+    role="button"
+    [@cardHover]>
+    
+    <!-- Product Image -->
+    <div class="product-image-container">
+      <img 
+        [src]="getProductImage(product)" 
+        [alt]="product.name"
+        class="product-image"
+        (load)="onImageLoad($event, product)"
+        (error)="onImageError($event, product)"
+        loading="lazy">
+      
+      <!-- Product Badges -->
+      <div class="product-badges">
+        <span 
+          *ngIf="product.is_featured" 
+          class="badge badge-featured">
+          <i class="fas fa-star"></i>
+        </span>
+        <span 
+          *ngIf="!product.is_available" 
+          class="badge badge-unavailable">
+          <i class="fas fa-times"></i>
+        </span>
+      </div>
+    </div>
+    
+    <!-- Product Details -->
+    <div class="product-details">
+      <div class="product-main-info">
+        <div class="product-header">
+          <h3 class="product-name">{{ product.name }}</h3>
+          <div class="product-category">{{ getCategoryName(product.category_id) }}</div>
+        </div>
+        
+        <p 
+          *ngIf="product.description" 
+          class="product-description">
+          {{ product.description }}
+        </p>
+        
+        <!-- Product Meta Info -->
+        <div class="product-meta">
+          <!-- Tags -->
+          <div 
+            *ngIf="hasProductTags(product)" 
+            class="product-tags">
+            <i class="fas fa-tags"></i>
+            <span 
+              *ngFor="let tag of getProductTags(product); let last = last" 
+              class="product-tag">
+              {{ tag }}<span *ngIf="!last">, </span>
+            </span>
+          </div>
+          
+          <!-- Allergens -->
+          <div 
+            *ngIf="hasProductAllergens(product)" 
+            class="product-allergens">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span class="allergen-label">สารก่อภูมิแพ้:</span>
+            <span 
+              *ngFor="let allergen of getProductAllergens(product); let last = last" 
+              class="allergen-item">
+              {{ allergen }}<span *ngIf="!last">, </span>
+            </span>
+          </div>
+          
+          <!-- Nutrition Info -->
+          <div 
+            *ngIf="hasNutritionInfo(product)" 
+            class="nutrition-info">
+            <span 
+              *ngIf="product.preparation_time" 
+              class="prep-time">
+              <i class="fas fa-clock"></i>
+              {{ getPreparationTimeText(product) }}
+            </span>
+            <span 
+              *ngIf="product.calories" 
+              class="calories">
+              <i class="fas fa-fire"></i>
+              {{ getCaloriesText(product) }}
+            </span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Product Actions -->
+      <div class="product-actions">
+        <div class="price-section">
+          <span class="product-price">{{ formatPrice(product.price) }}</span>
+          <span 
+            class="availability-status"
+            [class]="getAvailabilityClass(product)">
+            <i [class]="getProductStatusIcon(product)"></i>
+            {{ getAvailabilityText(product) }}
+          </span>
+        </div>
+        
+        <div class="action-buttons">
+          <button 
+            class="action-btn view-btn"
+            (click)="onViewProductClick(product, $event)"
+            title="ดูรายละเอียด">
+            <i class="fas fa-eye"></i>
+            <span *ngIf="!isMobile">ดูรายละเอียด</span>
+          </button>
+          
+          <button 
+            class="action-btn add-to-cart-btn primary"
+            [disabled]="!product.is_available || isProductLoading(product.id)"
+            (click)="onAddToCartClick(product, $event)"
+            (keydown)="onAddToCartKeydown($event, product)"
+            [attr.aria-label]="getAddToCartAriaLabel(product)">
+            <i 
+              *ngIf="!isProductLoading(product.id)" 
+              class="fas fa-shopping-cart"></i>
+            <i 
+              *ngIf="isProductLoading(product.id)" 
+              class="fas fa-spinner fa-spin"></i>
+            <span *ngIf="!isMobile">เพิ่มลงตะกร้า</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+<div 
+  *ngIf="showPagination && totalPages > 1" 
+  class="pagination-container">
+  <nav class="pagination" role="navigation" aria-label="การแบ่งหน้า">
+    
+    <!-- Previous Button -->
+    <button 
+      class="pagination-btn prev-btn"
+      [disabled]="currentPage === 1"
+      (click)="goToPreviousPage()"
+      title="หน้าก่อนหน้า">
+      <i class="fas fa-chevron-left"></i>
+      <span class="sr-only">หน้าก่อนหน้า</span>
+    </button>
+    
+    <!-- First Page -->
+    <button 
+      *ngIf="showFirstPage"
+      class="pagination-btn page-btn"
+      (click)="goToPage(1)">
+      1
+    </button>
+    
+    <!-- Previous Ellipsis -->
+    <span 
+      *ngIf="showPreviousEllipsis" 
+      class="pagination-ellipsis">
+      ...
+    </span>
+    
+    <!-- Page Numbers -->
+    <button 
+      *ngFor="let page of paginationPages"
+      class="pagination-btn page-btn"
+      [class.active]="page === currentPage"
+      (click)="goToPage(page)"
+      [attr.aria-current]="page === currentPage ? 'page' : null">
+      {{ page }}
+    </button>
+    
+    <!-- Next Ellipsis -->
+    <span 
+      *ngIf="showNextEllipsis" 
+      class="pagination-ellipsis">
+      ...
+    </span>
+    
+    <!-- Last Page -->
+    <button 
+      *ngIf="showLastPage"
+      class="pagination-btn page-btn"
+      (click)="goToPage(totalPages)">
+      {{ totalPages }}
+    </button>
+    
+    <!-- Next Button -->
+    <button 
+      class="pagination-btn next-btn"
+      [disabled]="currentPage === totalPages"
+      (click)="goToNextPage()"
+      title="หน้าถัดไป">
+      <i class="fas fa-chevron-right"></i>
+      <span class="sr-only">หน้าถัดไป</span>
+    </button>
+  </nav>
+  
+  <!-- Pagination Info -->
+  <div class="pagination-info">
+    <span>
+      แสดง {{ (currentPage - 1) * itemsPerPage + 1 }} - 
+      {{ Math.min(currentPage * itemsPerPage, products.length) }} 
+      จาก {{ products.length }} รายการ
+    </span>
+  </div>
+</div>
+
+<!-- Empty State -->
+<div 
+  *ngIf="paginatedProducts.length === 0" 
+  class="empty-state">
+  <div class="empty-content">
+    <i class="fas fa-coffee empty-icon"></i>
+    <h3 class="empty-title">ไม่มีสินค้าในหมวดนี้</h3>
+    <p class="empty-message">ลองเลือกหมวดหมู่อื่นหรือเปลี่ยนตัวกรอง</p>
+  </div>
+</div>
+
+<!-- Loading Overlay for Individual Products -->
+<div 
+  *ngFor="let product of paginatedProducts; trackBy: trackByProductId"
+  class="product-loading-overlay"
+  [class.visible]="isProductLoading(product.id)">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังเพิ่มลงตะกร้า...</span>
+  </div>
+</div>
+
+<!-- Accessibility Helpers -->
+<div class="sr-only" aria-live="polite" aria-atomic="true">
+  <span *ngIf="paginatedProducts.length > 0">
+    แสดงสินค้า {{ paginatedProducts.length }} รายการ หน้า {{ currentPage }} จาก {{ totalPages }}
+  </span>
+  <span *ngIf="paginatedProducts.length === 0">
+    ไม่พบสินค้า
+  </span>
+</div>
+
+<!-- Screen Reader Only Content -->
+<div class="sr-only">
+  <h2>รายการสินค้า</h2>
+  <p>ใช้ปุ่ม Tab เพื่อเลือกสินค้า และ Enter เพื่อดูรายละเอียด</p>
+</div>

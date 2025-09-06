@@ -1,0 +1,293 @@
+<!-- Header Section -->
+<div class="form-header">
+  <div class="header-content">
+    <button class="btn btn-icon back-button" (click)="onCancel()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-text">
+      <h2 class="page-title">
+        <i class="fas fa-tags"></i>
+        {{ pageTitle }}
+      </h2>
+      <p class="page-subtitle" *ngIf="!isEditMode">
+        สร้างหมวดหมู่ใหม่สำหรับจัดกลุ่มสินค้าในร้าน
+      </p>
+      <p class="page-subtitle" *ngIf="isEditMode && category">
+        แก้ไขข้อมูลหมวดหมู่ "{{ category.name }}"
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังโหลดข้อมูล...</span>
+  </div>
+</div>
+
+<!-- Error Alert -->
+<div class="alert alert-error" *ngIf="error">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn-close" (click)="error = null">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Validation Errors -->
+<div class="alert alert-error" *ngIf="validationErrors.length > 0">
+  <i class="fas fa-exclamation-triangle"></i>
+  <div>
+    <strong>กรุณาแก้ไขข้อผิดพลาดต่อไปนี้:</strong>
+    <ul class="error-list">
+      <li *ngFor="let error of validationErrors">{{ error }}</li>
+    </ul>
+  </div>
+  <button class="btn-close" (click)="validationErrors = []">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Form Content -->
+<div class="form-container" *ngIf="!loading">
+  <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()" class="category-form">
+    
+    <!-- Basic Information Section -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-info-circle"></i>
+        ข้อมูลพื้นฐาน
+      </h3>
+
+      <!-- Category Name -->
+      <div class="form-group">
+        <label for="name" class="form-label required">
+          ชื่อหมวดหมู่
+        </label>
+        <input
+          type="text"
+          id="name"
+          formControlName="name"
+          class="form-input"
+          [class.error]="hasError('name')"
+          placeholder="เช่น กาแฟ, ชา, เครื่องดื่มเย็น"
+          maxlength="100">
+        <div class="form-error" *ngIf="hasError('name')">
+          {{ getErrorMessage('name') }}
+        </div>
+        <div class="form-hint">
+          ชื่อหมวดหมู่ที่จะแสดงในเมนู (2-100 ตัวอักษร)
+        </div>
+      </div>
+
+      <!-- Category Description -->
+      <div class="form-group">
+        <label for="description" class="form-label">
+          คำอธิบาย
+        </label>
+        <textarea
+          id="description"
+          formControlName="description"
+          class="form-textarea"
+          [class.error]="hasError('description')"
+          placeholder="คำอธิบายเกี่ยวกับหมวดหมู่นี้ (ไม่บังคับ)"
+          rows="3"
+          maxlength="1000"></textarea>
+        <div class="form-error" *ngIf="hasError('description')">
+          {{ getErrorMessage('description') }}
+        </div>
+        <div class="form-hint">
+          คำอธิบายเพิ่มเติมเกี่ยวกับหมวดหมู่ (ไม่เกิน 1000 ตัวอักษร)
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Section -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-image"></i>
+        รูปภาพหมวดหมู่
+        <button 
+          type="button" 
+          class="btn btn-link btn-sm"
+          (click)="toggleImageUpload()">
+          {{ showImageUpload ? 'ซ่อน' : 'แสดง' }}
+        </button>
+      </h3>
+
+      <!-- Current Image Display -->
+      <div class="current-image" *ngIf="currentImageUrl || imagePreview">
+        <div class="image-preview">
+          <img [src]="getCurrentImageUrl()" alt="รูปภาพหมวดหมู่" class="preview-image">
+          <div class="image-overlay">
+            <button type="button" class="btn btn-danger btn-sm" (click)="removeImage()">
+              <i class="fas fa-trash"></i>
+              ลบรูปภาพ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Upload Section -->
+      <div class="image-upload-section" *ngIf="showImageUpload || (!currentImageUrl && !imagePreview)">
+        
+        <!-- File Selection -->
+        <div class="file-input-group">
+          <input
+            type="file"
+            id="imageFile"
+            accept="image/*"
+            (change)="onFileSelected($event)"
+            class="file-input">
+          <label for="imageFile" class="file-input-label">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <span *ngIf="!selectedFile">เลือกรูปภาพ</span>
+            <span *ngIf="selectedFile">{{ selectedFile.name }}</span>
+          </label>
+        </div>
+
+        <!-- File Info -->
+        <div class="file-info" *ngIf="selectedFile">
+          <div class="file-details">
+            <span class="file-name">{{ selectedFile.name }}</span>
+            <span class="file-size">{{ uploadService.formatFileSize(selectedFile.size) }}</span>
+          </div>
+          <button 
+            type="button" 
+            class="btn btn-primary btn-sm"
+            (click)="uploadImage()"
+            [disabled]="uploadProgress?.status === 'uploading'">
+            <i class="fas fa-upload"></i>
+            อัปโหลด
+          </button>
+        </div>
+
+        <!-- Upload Progress -->
+        <div class="upload-progress" *ngIf="uploadProgress">
+          <div class="progress-bar">
+            <div 
+              class="progress-fill" 
+              [style.width.%]="uploadProgress.progress"
+              [class.success]="uploadProgress.status === 'completed'"
+              [class.error]="uploadProgress.status === 'error'">
+            </div>
+          </div>
+          <div class="progress-text">
+            <span>{{ uploadProgress.message }}</span>
+            <span>{{ uploadProgress.progress }}%</span>
+          </div>
+        </div>
+
+        <!-- Image Preview -->
+        <div class="image-preview" *ngIf="imagePreview">
+          <img [src]="imagePreview" alt="ตัวอย่างรูปภาพ" class="preview-image">
+        </div>
+
+        <div class="form-hint">
+          รองรับไฟล์ JPG, PNG, GIF, WebP ขนาดไม่เกิน 5MB
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced Options -->
+    <div class="form-section">
+      <h3 class="section-title">
+        <i class="fas fa-cog"></i>
+        ตั้งค่าเพิ่มเติม
+        <button 
+          type="button" 
+          class="btn btn-link btn-sm"
+          (click)="toggleAdvancedOptions()">
+          {{ showAdvancedOptions ? 'ซ่อน' : 'แสดง' }}
+        </button>
+      </h3>
+
+      <div class="advanced-options" *ngIf="showAdvancedOptions">
+        <!-- Sort Order -->
+        <div class="form-group">
+          <label for="sort_order" class="form-label">
+            ลำดับการแสดง
+          </label>
+          <input
+            type="number"
+            id="sort_order"
+            formControlName="sort_order"
+            class="form-input"
+            [class.error]="hasError('sort_order')"
+            min="0"
+            step="1">
+          <div class="form-error" *ngIf="hasError('sort_order')">
+            {{ getErrorMessage('sort_order') }}
+          </div>
+          <div class="form-hint">
+            ลำดับการแสดงหมวดหมู่ (เลขน้อยแสดงก่อน)
+          </div>
+        </div>
+
+        <!-- Active Status -->
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input 
+              type="checkbox" 
+              formControlName="is_active">
+            <span class="checkmark"></span>
+            เปิดใช้งานหมวดหมู่นี้
+          </label>
+          <div class="form-hint">
+            หมวดหมู่ที่ไม่เปิดใช้งานจะไม่แสดงในเมนูลูกค้า
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <div class="action-buttons">
+        <button 
+          type="button" 
+          class="btn btn-secondary"
+          (click)="onCancel()"
+          [disabled]="saving">
+          <i class="fas fa-times"></i>
+          ยกเลิก
+        </button>
+
+        <button 
+          type="button" 
+          class="btn btn-outline"
+          (click)="resetForm()"
+          [disabled]="saving || !isFormDirty">
+          <i class="fas fa-undo"></i>
+          รีเซ็ต
+        </button>
+
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+          [disabled]="categoryForm.invalid || saving">
+          <i class="fas" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-save]="!saving"></i>
+          {{ submitButtonText }}
+        </button>
+      </div>
+
+      <!-- Form Status -->
+      <div class="form-status" *ngIf="isFormDirty && !saving">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก</span>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Form Guidelines -->
+<div class="form-guidelines" *ngIf="!loading">
+  <h4>คำแนะนำการกรอกข้อมูล</h4>
+  <ul>
+    <li><strong>ชื่อหมวดหมู่:</strong> ใช้ชื่อที่สั้น กระชับ และเข้าใจง่าย</li>
+    <li><strong>คำอธิบาย:</strong> อธิบายประเภทสินค้าในหมวดหมู่นี้</li>
+    <li><strong>รูปภาพ:</strong> ใช้รูปภาพที่มีคุณภาพดีและเกี่ยวข้องกับหมวดหมู่</li>
+    <li><strong>ลำดับการแสดง:</strong> กำหนดลำดับที่ต้องการให้แสดงในเมนู</li>
+  </ul>
+</div>

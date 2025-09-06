@@ -1,0 +1,237 @@
+<div class="notifications-container">
+  <!-- Header -->
+  <div class="notifications-header">
+    <h1 class="page-title">
+      <mat-icon>notifications</mat-icon>
+      การแจ้งเตือน
+    </h1>
+    
+    <div class="header-actions">
+      <button mat-raised-button color="primary" 
+              (click)="openCreateNotificationDialog()">
+        <mat-icon>add</mat-icon>
+        สร้างการแจ้งเตือน
+      </button>
+      
+      <button mat-stroked-button (click)="markAllAsRead()" 
+              [disabled]="unreadCount === 0">
+        <mat-icon>mark_email_read</mat-icon>
+        อ่านทั้งหมด
+      </button>
+      
+      <button mat-stroked-button (click)="loadNotifications()">
+        <mat-icon>refresh</mat-icon>
+        รีเฟรช
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid" *ngIf="statistics">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon total">notifications</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.total_notifications }}</div>
+            <div class="stat-label">ทั้งหมด</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon unread">mark_email_unread</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.unread_notifications }}</div>
+            <div class="stat-label">ยังไม่อ่าน</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon today">today</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.today_notifications }}</div>
+            <div class="stat-label">วันนี้</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon important">priority_high</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.important_notifications }}</div>
+            <div class="stat-label">สำคัญ</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Filters -->
+  <mat-card class="filters-card">
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline">
+          <mat-label>สถานะ</mat-label>
+          <mat-select [(value)]="statusFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="unread">ยังไม่อ่าน</mat-option>
+            <mat-option value="read">อ่านแล้ว</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>ประเภท</mat-label>
+          <mat-select [(value)]="typeFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="order">คำสั่งซื้อ</mat-option>
+            <mat-option value="system">ระบบ</mat-option>
+            <mat-option value="promotion">โปรโมชั่น</mat-option>
+            <mat-option value="inventory">สต็อก</mat-option>
+            <mat-option value="payment">การชำระเงิน</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>ความสำคัญ</mat-label>
+          <mat-select [(value)]="priorityFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="low">ต่ำ</mat-option>
+            <mat-option value="medium">ปกติ</mat-option>
+            <mat-option value="high">สูง</mat-option>
+            <mat-option value="urgent">เร่งด่วน</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>ค้นหา</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (input)="onSearchChange()" 
+                 placeholder="ค้นหาการแจ้งเตือน...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Notifications List -->
+  <div class="notifications-content">
+    <div *ngIf="loading" class="loading-container">
+      <mat-spinner></mat-spinner>
+      <p>กำลังโหลดการแจ้งเตือน...</p>
+    </div>
+
+    <div *ngIf="!loading && notifications.length === 0" class="empty-state">
+      <mat-icon>notifications_none</mat-icon>
+      <h3>ไม่มีการแจ้งเตือน</h3>
+      <p>ไม่พบการแจ้งเตือนสำหรับเงื่อนไขที่เลือก</p>
+    </div>
+
+    <div class="notifications-list" *ngIf="!loading && notifications.length > 0">
+      <mat-card *ngFor="let notification of notifications" 
+               class="notification-card" 
+               [class.unread]="!notification.is_read"
+               [class]="'priority-' + notification.priority">
+        <mat-card-content>
+          <div class="notification-content">
+            <div class="notification-main">
+              <div class="notification-header">
+                <div class="notification-info">
+                  <mat-icon [class]="'type-icon-' + notification.type">
+                    {{ getTypeIcon(notification.type) }}
+                  </mat-icon>
+                  
+                  <div class="notification-title">
+                    <h4>{{ notification.title }}</h4>
+                    <div class="notification-meta">
+                      <mat-chip [class]="'type-chip-' + notification.type">
+                        {{ getTypeLabel(notification.type) }}
+                      </mat-chip>
+                      <mat-chip [class]="'priority-chip-' + notification.priority">
+                        {{ getPriorityLabel(notification.priority) }}
+                      </mat-chip>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="notification-status">
+                  <mat-icon *ngIf="!notification.is_read" class="unread-indicator">
+                    fiber_manual_record
+                  </mat-icon>
+                  <span class="notification-time">
+                    {{ formatRelativeTime(notification.created_at) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="notification-body">
+                <p>{{ notification.message }}</p>
+                
+                <div class="notification-details" *ngIf="notification.data">
+                  <div class="detail-item" *ngIf="notification.data.order_id">
+                    <strong>คำสั่งซื้อ:</strong> #{{ notification.data.order_id }}
+                  </div>
+                  <div class="detail-item" *ngIf="notification.data.amount">
+                    <strong>จำนวนเงิน:</strong> {{ formatCurrency(notification.data.amount) }}
+                  </div>
+                  <div class="detail-item" *ngIf="notification.data.customer_name">
+                    <strong>ลูกค้า:</strong> {{ notification.data.customer_name }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="notification-footer" *ngIf="notification.action_url || notification.action_text">
+                <button mat-stroked-button 
+                        *ngIf="notification.action_url"
+                        (click)="handleNotificationAction(notification)">
+                  {{ notification.action_text || 'ดูรายละเอียด' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="notification-actions">
+              <button mat-icon-button 
+                      *ngIf="!notification.is_read"
+                      (click)="markAsRead(notification)"
+                      matTooltip="ทำเครื่องหมายว่าอ่านแล้ว">
+                <mat-icon>mark_email_read</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      *ngIf="notification.is_read"
+                      (click)="markAsUnread(notification)"
+                      matTooltip="ทำเครื่องหมายว่ายังไม่อ่าน">
+                <mat-icon>mark_email_unread</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      (click)="deleteNotification(notification)"
+                      color="warn"
+                      matTooltip="ลบ">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Pagination -->
+    <mat-paginator *ngIf="totalNotifications > pageSize"
+                  [length]="totalNotifications"
+                  [pageSize]="pageSize"
+                  [pageSizeOptions]="[10, 20, 50]"
+                  (page)="onPageChange($event)"
+                  showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

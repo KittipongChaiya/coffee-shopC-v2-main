@@ -1,0 +1,523 @@
+<!-- Header Section -->
+<div class="list-header">
+  <div class="header-content">
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fas fa-box"></i>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ productStats.total }}</span>
+          <span class="stat-label">สินค้าทั้งหมด</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon available">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ productStats.available }}</span>
+          <span class="stat-label">พร้อมขาย</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon featured">
+          <i class="fas fa-star"></i>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ productStats.featured }}</span>
+          <span class="stat-label">สินค้าแนะนำ</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon unavailable">
+          <i class="fas fa-times-circle"></i>
+        </div>
+        <div class="stat-content">
+          <span class="stat-value">{{ productStats.unavailable }}</span>
+          <span class="stat-label">ไม่พร้อมขาย</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <div class="action-left">
+        <button class="btn btn-primary" (click)="createProduct()">
+          <i class="fas fa-plus"></i>
+          เพิ่มสินค้าใหม่
+        </button>
+        
+        <button class="btn btn-outline" (click)="refresh()" [disabled]="refreshing">
+          <i class="fas fa-sync-alt" [class.fa-spin]="refreshing"></i>
+          รีเฟรช
+        </button>
+      </div>
+
+      <div class="action-right">
+        <!-- View Mode Toggle -->
+        <div class="view-toggle">
+          <button 
+            class="btn btn-icon"
+            [class.active]="viewMode === 'grid'"
+            (click)="changeViewMode('grid')"
+            title="มุมมองตาราง">
+            <i class="fas fa-th"></i>
+          </button>
+          <button 
+            class="btn btn-icon"
+            [class.active]="viewMode === 'list'"
+            (click)="changeViewMode('list')"
+            title="มุมมองรายการ">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Section -->
+<div class="filter-section">
+  <form [formGroup]="filterForm" class="filter-form">
+    <div class="filter-row">
+      <!-- Search -->
+      <div class="filter-group">
+        <label class="filter-label">ค้นหา</label>
+        <div class="search-input">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            formControlName="search"
+            placeholder="ค้นหาชื่อสินค้า, คำอธิบาย, หรือแท็ก..."
+            class="form-input">
+        </div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="filter-group">
+        <label class="filter-label">หมวดหมู่</label>
+        <select formControlName="category_id" class="form-select">
+          <option value="">ทุกหมวดหมู่</option>
+          <option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Availability Filter -->
+      <div class="filter-group">
+        <label class="filter-label">สถานะ</label>
+        <select formControlName="is_available" class="form-select">
+          <option value="">ทุกสถานะ</option>
+          <option value="true">พร้อมขาย</option>
+          <option value="false">ไม่พร้อมขาย</option>
+        </select>
+      </div>
+
+      <!-- Featured Filter -->
+      <div class="filter-group">
+        <label class="filter-label">สินค้าแนะนำ</label>
+        <select formControlName="is_featured" class="form-select">
+          <option value="">ทั้งหมด</option>
+          <option value="true">สินค้าแนะนำ</option>
+          <option value="false">สินค้าทั่วไป</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <!-- Price Range -->
+      <div class="filter-group">
+        <label class="filter-label">ราคาต่ำสุด</label>
+        <input 
+          type="number" 
+          formControlName="price_min"
+          placeholder="0"
+          min="0"
+          step="0.01"
+          class="form-input">
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">ราคาสูงสุด</label>
+        <input 
+          type="number" 
+          formControlName="price_max"
+          placeholder="ไม่จำกัด"
+          min="0"
+          step="0.01"
+          class="form-input">
+      </div>
+
+      <!-- Clear Filters -->
+      <div class="filter-group">
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+          <i class="fas fa-eraser"></i>
+          ล้างตัวกรอง
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div class="bulk-actions-bar" *ngIf="hasSelectedProducts">
+  <div class="bulk-info">
+    <span>เลือกแล้ว {{ selectedProducts.length }} รายการ</span>
+  </div>
+  <div class="bulk-buttons">
+    <button 
+      class="btn btn-sm btn-outline"
+      (click)="openBulkActionModal('toggle_availability')">
+      <i class="fas fa-toggle-on"></i>
+      เปลี่ยนสถานะ
+    </button>
+    <button 
+      class="btn btn-sm btn-outline"
+      (click)="openBulkActionModal('toggle_featured')">
+      <i class="fas fa-star"></i>
+      สินค้าแนะนำ
+    </button>
+    <button 
+      class="btn btn-sm btn-danger"
+      (click)="openBulkActionModal('delete')">
+      <i class="fas fa-trash"></i>
+      ลบ
+    </button>
+  </div>
+</div>
+
+<!-- Error Alert -->
+<div class="alert alert-error" *ngIf="error">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn-close" (click)="error = null">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <span>กำลังโหลดสินค้า...</span>
+  </div>
+</div>
+
+<!-- Product List Content -->
+<div class="product-content" *ngIf="!loading">
+  
+  <!-- Sorting and Results Info -->
+  <div class="content-header">
+    <div class="results-info">
+      <span>แสดง {{ paginatedProducts.length }} จาก {{ totalItems }} รายการ</span>
+    </div>
+    
+    <div class="sorting-controls">
+      <label>เรียงตาม:</label>
+      <select (change)="changeSorting($event.target.value)" [value]="sortBy" class="sort-select">
+        <option value="sort_order">ลำดับที่กำหนด</option>
+        <option value="name">ชื่อสินค้า</option>
+        <option value="price">ราคา</option>
+        <option value="created_at">วันที่สร้าง</option>
+      </select>
+      
+      <button 
+        class="btn btn-icon btn-sm"
+        (click)="changeSorting(sortBy)"
+        [title]="sortOrder === 'asc' ? 'เรียงจากน้อยไปมาก' : 'เรียงจากมากไปน้อย'">
+        <i class="fas" [class.fa-sort-up]="sortOrder === 'asc'" [class.fa-sort-down]="sortOrder === 'desc'"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredProducts.length === 0">
+    <div class="empty-icon">
+      <i class="fas fa-box-open"></i>
+    </div>
+    <h3>ไม่พบสินค้า</h3>
+    <p *ngIf="filterForm.value.search || filterForm.value.category_id">
+      ลองเปลี่ยนเงื่อนไขการค้นหาหรือตัวกรอง
+    </p>
+    <p *ngIf="!filterForm.value.search && !filterForm.value.category_id">
+      เริ่มต้นโดยการเพิ่มสินค้าใหม่
+    </p>
+    <button class="btn btn-primary" (click)="createProduct()">
+      <i class="fas fa-plus"></i>
+      เพิ่มสินค้าแรก
+    </button>
+  </div>
+
+  <!-- Grid View -->
+  <div class="product-grid" *ngIf="viewMode === 'grid' && paginatedProducts.length > 0">
+    <div class="grid-header">
+      <label class="checkbox-label">
+        <input 
+          type="checkbox" 
+          [checked]="allProductsSelected"
+          (change)="toggleAllSelection()">
+        <span class="checkmark"></span>
+        เลือกทั้งหมด
+      </label>
+    </div>
+    
+    <div class="product-cards">
+      <div 
+        *ngFor="let product of paginatedProducts" 
+        class="product-card"
+        [class.selected]="isProductSelected(product.id)">
+        
+        <!-- Selection Checkbox -->
+        <div class="card-checkbox">
+          <label class="checkbox-label">
+            <input 
+              type="checkbox" 
+              [checked]="isProductSelected(product.id)"
+              (change)="toggleProductSelection(product.id)">
+            <span class="checkmark"></span>
+          </label>
+        </div>
+
+        <!-- Product Image -->
+        <div class="card-image">
+          <img [src]="getProductImageUrl(product)" [alt]="product.name" class="product-image">
+          <div class="image-overlay">
+            <button class="btn btn-sm btn-primary" (click)="editProduct(product)">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-sm btn-secondary" (click)="viewProduct(product)">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Product Info -->
+        <div class="card-content">
+          <div class="product-header">
+            <h3 class="product-name">{{ product.name }}</h3>
+            <div class="product-badges">
+              <span class="badge badge-featured" *ngIf="product.is_featured">
+                <i class="fas fa-star"></i>
+                แนะนำ
+              </span>
+              <span 
+                class="badge"
+                [class.badge-available]="product.is_available"
+                [class.badge-unavailable]="!product.is_available">
+                {{ product.is_available ? 'พร้อมขาย' : 'ไม่พร้อมขาย' }}
+              </span>
+            </div>
+          </div>
+
+          <p class="product-description" *ngIf="product.description">
+            {{ product.description }}
+          </p>
+
+          <div class="product-details">
+            <div class="product-price">{{ formatPrice(product.price) }}</div>
+            <div class="product-category">{{ getCategoryName(product.category_id) }}</div>
+          </div>
+
+          <div class="product-tags" *ngIf="product.tags && product.tags.length > 0">
+            <span *ngFor="let tag of product.tags" class="tag">{{ tag }}</span>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="card-actions">
+            <button 
+              class="btn btn-sm"
+              [class.btn-success]="product.is_available"
+              [class.btn-secondary]="!product.is_available"
+              (click)="toggleAvailability(product)"
+              [title]="product.is_available ? 'ปิดการขาย' : 'เปิดการขาย'">
+              <i class="fas" [class.fa-toggle-on]="product.is_available" [class.fa-toggle-off]="!product.is_available"></i>
+            </button>
+            
+            <button 
+              class="btn btn-sm"
+              [class.btn-warning]="product.is_featured"
+              [class.btn-outline]="!product.is_featured"
+              (click)="toggleFeatured(product)"
+              [title]="product.is_featured ? 'ยกเลิกสินค้าแนะนำ' : 'ตั้งเป็นสินค้าแนะนำ'">
+              <i class="fas fa-star"></i>
+            </button>
+            
+            <button 
+              class="btn btn-sm btn-danger"
+              (click)="confirmDeleteProduct(product)"
+              title="ลบสินค้า">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- List View -->
+  <div class="product-table" *ngIf="viewMode === 'list' && paginatedProducts.length > 0">
+    <table class="table">
+      <thead>
+        <tr>
+          <th width="40">
+            <label class="checkbox-label">
+              <input 
+                type="checkbox" 
+                [checked]="allProductsSelected"
+                (change)="toggleAllSelection()">
+              <span class="checkmark"></span>
+            </label>
+          </th>
+          <th width="80">รูป</th>
+          <th (click)="changeSorting('name')" class="sortable">
+            ชื่อสินค้า
+            <i class="fas fa-sort" *ngIf="sortBy !== 'name'"></i>
+            <i class="fas fa-sort-up" *ngIf="sortBy === 'name' && sortOrder === 'asc'"></i>
+            <i class="fas fa-sort-down" *ngIf="sortBy === 'name' && sortOrder === 'desc'"></i>
+          </th>
+          <th>หมวดหมู่</th>
+          <th (click)="changeSorting('price')" class="sortable">
+            ราคา
+            <i class="fas fa-sort" *ngIf="sortBy !== 'price'"></i>
+            <i class="fas fa-sort-up" *ngIf="sortBy === 'price' && sortOrder === 'asc'"></i>
+            <i class="fas fa-sort-down" *ngIf="sortBy === 'price' && sortOrder === 'desc'"></i>
+          </th>
+          <th width="100">สถานะ</th>
+          <th width="120">การกระทำ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr 
+          *ngFor="let product of paginatedProducts"
+          [class.selected]="isProductSelected(product.id)">
+          <td>
+            <label class="checkbox-label">
+              <input 
+                type="checkbox" 
+                [checked]="isProductSelected(product.id)"
+                (change)="toggleProductSelection(product.id)">
+              <span class="checkmark"></span>
+            </label>
+          </td>
+          <td>
+            <img [src]="getProductImageUrl(product)" [alt]="product.name" class="table-image">
+          </td>
+          <td>
+            <div class="product-info">
+              <strong>{{ product.name }}</strong>
+              <div class="product-badges">
+                <span class="badge badge-featured" *ngIf="product.is_featured">
+                  <i class="fas fa-star"></i>
+                  แนะนำ
+                </span>
+              </div>
+              <p class="product-description" *ngIf="product.description">{{ product.description }}</p>
+            </div>
+          </td>
+          <td>{{ getCategoryName(product.category_id) }}</td>
+          <td class="price-cell">{{ formatPrice(product.price) }}</td>
+          <td>
+            <span 
+              class="badge"
+              [class.badge-available]="product.is_available"
+              [class.badge-unavailable]="!product.is_available">
+              {{ product.is_available ? 'พร้อมขาย' : 'ไม่พร้อมขาย' }}
+            </span>
+          </td>
+          <td>
+            <div class="table-actions">
+              <button class="btn btn-sm btn-primary" (click)="editProduct(product)" title="แก้ไข">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button class="btn btn-sm btn-secondary" (click)="viewProduct(product)" title="ดู">
+                <i class="fas fa-eye"></i>
+              </button>
+              <button class="btn btn-sm btn-danger" (click)="confirmDeleteProduct(product)" title="ลบ">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination-container" *ngIf="totalPages > 1">
+    <div class="pagination">
+      <button 
+        class="btn btn-sm"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)">
+        <i class="fas fa-chevron-left"></i>
+        ก่อนหน้า
+      </button>
+
+      <button 
+        *ngFor="let page of pageNumbers"
+        class="btn btn-sm"
+        [class.active]="page === currentPage"
+        (click)="goToPage(page)">
+        {{ page }}
+      </button>
+
+      <button 
+        class="btn btn-sm"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)">
+        ถัดไป
+        <i class="fas fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <div class="pagination-info">
+      หน้า {{ currentPage }} จาก {{ totalPages }} ({{ totalItems }} รายการ)
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>ยืนยันการลบสินค้า</h3>
+      <button class="btn btn-icon" (click)="closeDeleteModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>คุณต้องการลบสินค้า <strong>{{ productToDelete?.name }}</strong> หรือไม่?</p>
+      <p class="warning-text">การกระทำนี้ไม่สามารถยกเลิกได้</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeDeleteModal()">ยกเลิก</button>
+      <button class="btn btn-danger" (click)="deleteProduct()">ลบสินค้า</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Action Modal -->
+<div class="modal-overlay" *ngIf="showBulkActionModal" (click)="closeBulkActionModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>ยืนยันการดำเนินการ</h3>
+      <button class="btn btn-icon" (click)="closeBulkActionModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>คุณต้องการดำเนินการกับสินค้า {{ selectedProducts.length }} รายการที่เลือกหรือไม่?</p>
+      <p><strong>การกระทำ:</strong> {{ bulkActions.find(a => a.value === bulkAction)?.label }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeBulkActionModal()">ยกเลิก</button>
+      <button class="btn btn-primary" (click)="executeBulkAction()">ดำเนินการ</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,122 @@
+<div class="landing-container">
+  <!-- Header -->
+  <mat-toolbar class="landing-header">
+    <div class="header-content">
+      <div class="logo">
+        <mat-icon class="logo-icon">local_cafe</mat-icon>
+        <span class="logo-text">Coffee Shop</span>
+      </div>
+      <div class="header-actions">
+        <button mat-button routerLink="/auth/login" class="login-btn">
+          เข้าสู่ระบบ
+        </button>
+        <button mat-raised-button color="primary" routerLink="/auth/register" class="register-btn">
+          สมัครสมาชิก
+        </button>
+      </div>
+    </div>
+  </mat-toolbar>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">ระบบจัดการร้านกาแฟ</h1>
+      <p class="hero-subtitle">
+        จัดการร้านกาแฟของคุณได้อย่างมีประสิทธิภาพ<br>
+        ตั้งแต่การสั่งซื้อ จัดการเมนู ไปจนถึงรายงานยอดขาย
+      </p>
+      <div class="hero-actions">
+        <button mat-raised-button color="primary" size="large" routerLink="/auth/register" class="cta-button">
+          <mat-icon>rocket_launch</mat-icon>
+          เริ่มต้นใช้งาน
+        </button>
+        <button mat-stroked-button color="primary" size="large" (click)="scrollToFeatures()" class="learn-more-btn">
+          <mat-icon>info</mat-icon>
+          เรียนรู้เพิ่มเติม
+        </button>
+      </div>
+    </div>
+    <div class="hero-image">
+      <mat-icon class="hero-icon">store</mat-icon>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features-section" #featuresSection>
+    <div class="section-content">
+      <h2 class="section-title">คุณสมบัติหลัก</h2>
+      <div class="features-grid">
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">restaurant_menu</mat-icon>
+            <h3>จัดการเมนู</h3>
+            <p>เพิ่ม แก้ไข และจัดการเมนูกาแฟและเครื่องดื่มได้อย่างง่ายดาย</p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">shopping_cart</mat-icon>
+            <h3>ระบบสั่งซื้อ</h3>
+            <p>รับออเดอร์จากลูกค้า ติดตามสถานะ และจัดการคิวได้อย่างมีประสิทธิภาพ</p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">people</mat-icon>
+            <h3>จัดการลูกค้า</h3>
+            <p>ระบบสมาชิก สะสมแต้ม และโปรโมชั่นพิเศษสำหรับลูกค้า</p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">inventory</mat-icon>
+            <h3>จัดการสต็อก</h3>
+            <p>ติดตามสต็อกสินค้า แจ้งเตือนเมื่อสินค้าใกล้หมด</p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">analytics</mat-icon>
+            <h3>รายงานยอดขาย</h3>
+            <p>วิเคราะห์ยอดขาย สินค้าขายดี และข้อมูลทางธุรกิจ</p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="feature-card">
+          <mat-card-content>
+            <mat-icon class="feature-icon">mobile_friendly</mat-icon>
+            <h3>ใช้งานง่าย</h3>
+            <p>ออกแบบให้ใช้งานง่าย รองรับทุกอุปกรณ์ ทั้งมือถือและคอมพิวเตอร์</p>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="cta-section">
+    <div class="section-content">
+      <h2>พร้อมเริ่มต้นแล้วหรือยัง?</h2>
+      <p>สมัครสมาชิกวันนี้และเริ่มจัดการร้านกาแฟของคุณอย่างมืออาชีพ</p>
+      <button mat-raised-button color="accent" size="large" routerLink="/auth/register" class="cta-button">
+        <mat-icon>person_add</mat-icon>
+        สมัครสมาชิกฟรี
+      </button>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="footer-content">
+      <div class="footer-logo">
+        <mat-icon>local_cafe</mat-icon>
+        <span>Coffee Shop Management</span>
+      </div>
+      <p>&copy; 2024 Coffee Shop Management System. สงวนลิขสิทธิ์.</p>
+    </div>
+  </footer>
+</div>

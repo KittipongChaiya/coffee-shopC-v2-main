@@ -1,0 +1,469 @@
+<!-- Welcome Banner -->
+<section class="welcome-banner">
+  <div class="banner-content">
+    <div class="welcome-text">
+      <h1 class="welcome-title">
+        <i class="fas fa-coffee"></i>
+        ยินดีต้อนรับสู่ร้านกาแฟ
+      </h1>
+      <p class="welcome-subtitle">ค้นพบรสชาติแห่งความสุขในทุกแก้ว</p>
+      <div class="welcome-stats">
+        <div class="stat-badge">
+          <i class="fas fa-star"></i>
+          <span>{{ menuStats.featuredProducts }} เมนูแนะนำ</span>
+        </div>
+        <div class="stat-badge">
+          <i class="fas fa-coffee"></i>
+          <span>{{ menuStats.availableProducts }} เมนูทั้งหมด</span>
+        </div>
+        <div class="stat-badge">
+          <i class="fas fa-tags"></i>
+          <span>{{ menuStats.categoriesWithProducts }} หมวดหมู่</span>
+        </div>
+      </div>
+    </div>
+    <div class="welcome-image">
+      <img src="/assets/images/coffee-hero.jpg" alt="Coffee Shop" loading="eager">
+    </div>
+  </div>
+</section>
+
+<!-- Hero Section with Featured Products -->
+<section class="hero-section" *ngIf="featuredProducts.length > 0">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h2 class="hero-title">
+        <i class="fas fa-star"></i>
+        เมนูพิเศษแนะนำ
+      </h2>
+      <p class="hero-subtitle">เครื่องดื่มและขนมที่คัดสรรมาเป็นพิเศษสำหรับคุณ</p>
+      <button class="view-all-featured-btn" (click)="navigateToFeatured()">
+        <i class="fas fa-arrow-right"></i>
+        ดูเมนูแนะนำทั้งหมด
+      </button>
+    </div>
+    
+    <div class="featured-products">
+      <div 
+        *ngFor="let product of featuredProducts" 
+        class="featured-product"
+        (click)="onProductSelect(product)">
+        <div class="product-image">
+          <img 
+            [src]="product.image_url || '/assets/images/default-product.jpg'" 
+            [alt]="product.name"
+            loading="lazy">
+          <div class="product-badge" *ngIf="product.is_featured">
+            <i class="fas fa-star"></i>
+            แนะนำ
+          </div>
+        </div>
+        <div class="product-info">
+          <h3 class="product-name">{{ product.name }}</h3>
+          <p class="product-price">฿{{ product.price }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main Menu Section -->
+<section class="menu-section">
+  <div class="menu-container">
+    
+    <!-- Menu Header -->
+    <div class="menu-header">
+      <div class="header-left">
+        <h2 class="section-title">
+          <i class="fas fa-coffee"></i>
+          เมนูทั้งหมด
+        </h2>
+        <p class="section-subtitle">
+          {{ filterSummary }} 
+          <span class="product-count">({{ filteredProducts.length }} รายการ)</span>
+        </p>
+      </div>
+      
+      <div class="header-actions">
+        <!-- View Mode Toggle -->
+        <div class="view-toggle">
+          <button 
+            class="view-btn"
+            [class.active]="viewMode === 'grid'"
+            (click)="setViewMode('grid')"
+            title="มุมมองตาราง">
+            <i class="fas fa-th"></i>
+          </button>
+          <button 
+            class="view-btn"
+            [class.active]="viewMode === 'list'"
+            (click)="setViewMode('list')"
+            title="มุมมองรายการ">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
+        
+        <!-- Sort Dropdown -->
+        <div class="sort-dropdown">
+          <select 
+            class="sort-select"
+            [value]="sortBy"
+            (change)="setSortBy($any($event.target).value)">
+            <option value="featured">แนะนำ</option>
+            <option value="name">ชื่อ A-Z</option>
+            <option value="price">ราคา</option>
+            <option value="newest">ใหม่ล่าสุด</option>
+          </select>
+        </div>
+        
+        <!-- Refresh Button -->
+        <button 
+          class="refresh-btn"
+          (click)="refreshMenu()"
+          title="รีเฟรช">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="filters-section">
+      
+      <!-- Enhanced Search Bar -->
+      <div class="search-container">
+        <div class="search-input-wrapper">
+          <i class="fas fa-search search-icon"></i>
+          <input 
+            type="text"
+            class="search-input"
+            placeholder="ค้นหาเมนู, เครื่องดื่ม, ขนม..."
+            [formControl]="searchControl"
+            autocomplete="off">
+          <button 
+            *ngIf="searchControl.value"
+            class="clear-search-btn"
+            (click)="clearSearch()"
+            title="ล้างการค้นหา">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <!-- Popular Searches -->
+        <div class="popular-searches" *ngIf="!searchControl.value">
+          <span class="popular-label">ค้นหายอดนิยม:</span>
+          <button 
+            *ngFor="let term of popularSearchTerms" 
+            class="popular-search-btn"
+            (click)="navigateToSearch(term)">
+            {{ term }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filters -->
+      <div class="category-filters">
+        <h3 class="filter-title">
+          <i class="fas fa-tags"></i>
+          หมวดหมู่
+        </h3>
+        
+        <div class="category-buttons">
+          <!-- All Categories Button -->
+          <button 
+            class="category-btn"
+            [class.active]="!selectedCategoryId"
+            (click)="selectCategory(null)">
+            <i class="fas fa-th-large"></i>
+            <span class="category-name">ทั้งหมด</span>
+            <span class="category-count">{{ menuStats.availableProducts }}</span>
+          </button>
+          
+          <!-- Individual Category Buttons -->
+          <button 
+            *ngFor="let category of categoriesWithProducts"
+            class="category-btn"
+            [class.active]="selectedCategoryId === category.id"
+            (click)="selectCategory(category.id)">
+            <i class="fas fa-folder"></i>
+            <span class="category-name">{{ category.name }}</span>
+            <span class="category-count">{{ getProductCountByCategory(category.id) }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Enhanced Quick Filters -->
+      <div class="quick-filters">
+        <div class="filter-group">
+          <span class="filter-group-label">ตัวกรองด่วน:</span>
+          <button 
+            class="quick-filter-btn"
+            [class.active]="showOnlyFeatured"
+            (click)="toggleFeaturedFilter()">
+            <i class="fas fa-star"></i>
+            เฉพาะแนะนำ
+          </button>
+          
+          <button 
+            class="quick-filter-btn"
+            [class.active]="sortBy === 'price'"
+            (click)="setSortBy('price')">
+            <i class="fas fa-tag"></i>
+            ราคาถูก
+          </button>
+          
+          <button 
+            class="quick-filter-btn"
+            [class.active]="sortBy === 'newest'"
+            (click)="setSortBy('newest')">
+            <i class="fas fa-clock"></i>
+            ใหม่ล่าสุด
+          </button>
+        </div>
+        
+        <button 
+          class="clear-filters-btn"
+          (click)="clearAllFilters()"
+          *ngIf="hasActiveFilters">
+          <i class="fas fa-times"></i>
+          ล้างตัวกรอง
+        </button>
+      </div>
+      
+      <!-- Price Range Filter -->
+      <div class="price-range-filter" *ngIf="!isMobile">
+        <label class="price-range-label">
+          <i class="fas fa-money-bill-wave"></i>
+          ช่วงราคา: ฿{{ priceRange.min }} - ฿{{ priceRange.max }}
+        </label>
+        <div class="price-range-inputs">
+          <input 
+            type="range" 
+            class="price-range-slider"
+            [min]="availablePriceRange.min"
+            [max]="availablePriceRange.max"
+            [value]="priceRange.min"
+            (input)="updatePriceRange($any($event.target).value, priceRange.max)">
+          <input 
+            type="range" 
+            class="price-range-slider"
+            [min]="availablePriceRange.min"
+            [max]="availablePriceRange.max"
+            [value]="priceRange.max"
+            (input)="updatePriceRange(priceRange.min, $any($event.target).value)">
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Error Alert -->
+    <div class="alert alert-error" *ngIf="error">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span>{{ error }}</span>
+      <button class="btn-close" (click)="clearError()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-container" *ngIf="loading">
+      <div class="loading-spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+        <span>กำลังโหลดเมนู...</span>
+      </div>
+    </div>
+
+    <!-- No Products Message -->
+    <div class="no-products" *ngIf="!loading && filteredProducts.length === 0">
+      <div class="no-products-content">
+        <i class="fas fa-search"></i>
+        <h3>ไม่พบเมนูที่ค้นหา</h3>
+        <p>ลองเปลี่ยนคำค้นหาหรือตัวกรองใหม่</p>
+        <button class="btn btn-primary" (click)="clearAllFilters()">
+          <i class="fas fa-refresh"></i>
+          แสดงเมนูทั้งหมด
+        </button>
+      </div>
+    </div>
+
+    <!-- Products List -->
+    <div class="products-container" *ngIf="!loading && filteredProducts.length > 0">
+      <app-customer-menu-list
+        [products]="filteredProducts"
+        [viewMode]="viewMode"
+        [categories]="categories"
+        (productSelect)="onProductSelect($event)"
+        (addToCart)="onAddToCart($event)">
+      </app-customer-menu-list>
+    </div>
+
+  </div>
+</section>
+
+<!-- Customer Reviews Section -->
+<section class="reviews-section" *ngIf="!loading && filteredProducts.length > 0">
+  <div class="reviews-container">
+    <h3 class="reviews-title">
+      <i class="fas fa-heart"></i>
+      ลูกค้าพูดถึงเรา
+    </h3>
+    <div class="reviews-grid">
+      <div class="review-card">
+        <div class="review-stars">
+          <i class="fas fa-star" *ngFor="let star of [1,2,3,4,5]"></i>
+        </div>
+        <p class="review-text">"กาแฟอร่อยมาก บรรยากาศดี เหมาะสำหรับนั่งทำงาน"</p>
+        <div class="review-author">
+          <img src="/assets/images/customer1.jpg" alt="Customer" class="author-avatar">
+          <span class="author-name">คุณสมชาย</span>
+        </div>
+      </div>
+      
+      <div class="review-card">
+        <div class="review-stars">
+          <i class="fas fa-star" *ngFor="let star of [1,2,3,4,5]"></i>
+        </div>
+        <p class="review-text">"ขนมอร่อย เครื่องดื่มหลากหลาย แนะนำเลย!"</p>
+        <div class="review-author">
+          <img src="/assets/images/customer2.jpg" alt="Customer" class="author-avatar">
+          <span class="author-name">คุณสมหญิง</span>
+        </div>
+      </div>
+      
+      <div class="review-card">
+        <div class="review-stars">
+          <i class="fas fa-star" *ngFor="let star of [1,2,3,4,5]"></i>
+        </div>
+        <p class="review-text">"บริการดี ราคาไม่แพง จะมาอีกแน่นอน"</p>
+        <div class="review-author">
+          <img src="/assets/images/customer3.jpg" alt="Customer" class="author-avatar">
+          <span class="author-name">คุณสมศรี</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Call to Action Section -->
+<section class="cta-section">
+  <div class="cta-container">
+    <div class="cta-content">
+      <h3 class="cta-title">
+        <i class="fas fa-mobile-alt"></i>
+        สั่งออนไลน์ได้แล้ว!
+      </h3>
+      <p class="cta-description">สั่งเครื่องดื่มและขนมโปรดล่วงหน้า รับได้ทันทีไม่ต้องรอ</p>
+      <div class="cta-buttons">
+        <button class="cta-btn primary">
+          <i class="fas fa-shopping-cart"></i>
+          เริ่มสั่งเลย
+        </button>
+        <button class="cta-btn secondary">
+          <i class="fas fa-phone"></i>
+          โทรสั่ง 02-xxx-xxxx
+        </button>
+      </div>
+    </div>
+    <div class="cta-image">
+      <img src="/assets/images/mobile-order.jpg" alt="Mobile Order" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<!-- Mobile Filter Sidebar -->
+<div class="mobile-filter-sidebar" [class.open]="false">
+  <div class="sidebar-header">
+    <h3>ตัวกรอง</h3>
+    <button class="close-sidebar-btn">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  
+  <div class="sidebar-content">
+    <!-- Mobile filters content would go here -->
+    <!-- This could be implemented later for mobile-specific filter UI -->
+  </div>
+</div>
+
+<!-- Mobile Filter Toggle Button -->
+<button 
+  class="mobile-filter-toggle" 
+  *ngIf="isMobile"
+  (click)="toggleMobileFilters()">
+  <i class="fas fa-filter"></i>
+  ตัวกรอง
+  <span class="filter-badge" *ngIf="hasActiveFilters">{{ getActiveFiltersCount() }}</span>
+</button>
+
+<!-- Enhanced Floating Action Buttons (Mobile) -->
+<div class="floating-actions" *ngIf="isMobile">
+  <div class="fab-group" [class.expanded]="fabExpanded">
+    <!-- Main FAB -->
+    <button 
+      class="fab fab-main"
+      (click)="toggleFabMenu()"
+      title="เมนู">
+      <i class="fas" [class.fa-plus]="!fabExpanded" [class.fa-times]="fabExpanded"></i>
+    </button>
+    
+    <!-- Sub FABs -->
+    <button 
+      class="fab fab-search"
+      (click)="focusSearchInput()"
+      title="ค้นหา">
+      <i class="fas fa-search"></i>
+    </button>
+    
+    <button 
+      class="fab fab-featured"
+      [class.active]="showOnlyFeatured"
+      (click)="toggleFeaturedFilter()"
+      title="เมนูแนะนำ">
+      <i class="fas fa-star"></i>
+    </button>
+    
+    <button 
+      class="fab fab-filter"
+      (click)="toggleMobileFilters()"
+      title="ตัวกรอง">
+      <i class="fas fa-filter"></i>
+      <span class="fab-badge" *ngIf="hasActiveFilters">{{ getActiveFiltersCount() }}</span>
+    </button>
+    
+    <button 
+      class="fab fab-top"
+      (click)="scrollToTop()"
+      title="กลับด้านบน">
+      <i class="fas fa-chevron-up"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Back to Top Button -->
+<button 
+  class="back-to-top"
+  *ngIf="!isMobile"
+  (click)="scrollToTop()"
+  title="กลับไปด้านบน">
+  <i class="fas fa-chevron-up"></i>
+</button>
+
+<!-- Current Filter Display (Mobile) -->
+<div class="current-filter-mobile" *ngIf="isMobile && hasActiveFilters">
+  <div class="filter-content">
+    <div class="filter-info">
+      <i class="fas fa-filter"></i>
+      <span>{{ filterSummary }}</span>
+    </div>
+    <button class="btn btn-sm btn-outline" (click)="clearAllFilters()">
+      <i class="fas fa-times"></i>
+      ล้าง
+    </button>
+  </div>
+</div>
+
+<!-- SEO Meta Tags (for future implementation) -->
+<!-- This would be handled by Angular Universal or similar SEO solution -->
+<div style="display: none;">
+  <h1>{{ pageTitle }}</h1>
+  <meta name="description" [content]="pageDescription">
+</div>

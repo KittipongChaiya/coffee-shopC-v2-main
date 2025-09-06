@@ -1,0 +1,217 @@
+{
+  "name": "coffee-shop-backend",
+  "version": "1.0.0",
+  "description": "Coffee Shop Management System - Backend API with comprehensive features including authentication, menu management, order processing, customer loyalty, inventory tracking, and reporting system.",
+  "main": "server.js",
+  "author": {
+    "name": "KittipongChaiya",
+    "email": "kittipongforwork1@gmail.com",
+    "url": "https://github.com/KittipongChaiya"
+  },
+  "license": "MIT",
+  "keywords": [
+    "coffee-shop",
+    "pos-system",
+    "restaurant-management",
+    "nodejs",
+    "express",
+    "postgresql",
+    "api",
+    "backend",
+    "jwt-authentication",
+    "inventory-management",
+    "loyalty-program",
+    "payment-gateway",
+    "notifications",
+    "reviews-ratings",
+    "export-reports"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KittipongChaiya/coffee-shopC-v2-main.git"
+  },
+  "homepage": "https://github.com/KittipongChaiya/coffee-shopC-v2-main#readme",
+  "bugs": {
+    "url": "https://github.com/KittipongChaiya/coffee-shopC-v2-main/issues"
+  },
+  "scripts": {
+    "preinstall": "node -e \"console.log('Installing backend dependencies...')\"",
+    "postinstall": "echo '✅ Backend dependencies installed successfully'",
+    "start": "cross-env NODE_ENV=production node server.js",
+    "dev": "cross-env NODE_ENV=development nodemon server.js",
+    "dev:debug": "cross-env NODE_ENV=development DEBUG=* nodemon server.js",
+    "build": "echo '✅ Backend build completed - No build step required for Node.js'",
+    "test": "cross-env NODE_ENV=test jest",
+    "test:watch": "cross-env NODE_ENV=test jest --watch",
+    "test:coverage": "cross-env NODE_ENV=test jest --coverage",
+    "test:ci": "cross-env NODE_ENV=test jest --ci --coverage --watchAll=false",
+    "test:unit": "cross-env NODE_ENV=test jest --testPathPattern=unit",
+    "test:integration": "cross-env NODE_ENV=test jest --testPathPattern=integration",
+    "migrate": "node scripts/migrate.js",
+    "migrate:up": "node scripts/migrate.js --up",
+    "migrate:down": "node scripts/migrate.js --down",
+    "seed": "node scripts/seed.js",
+    "seed:dev": "cross-env NODE_ENV=development node scripts/seed.js",
+    "seed:test": "cross-env NODE_ENV=test node scripts/seed.js",
+    "db:setup": "npm run migrate && npm run seed",
+    "db:reset": "node scripts/reset-db.js && npm run db:setup",
+    "db:backup": "node scripts/backup-db.js",
+    "db:restore": "node scripts/restore-db.js",
+    "db:status": "node scripts/db-status.js",
+    "lint": "eslint . --ext .js --ignore-path .gitignore",
+    "lint:fix": "eslint . --ext .js --fix --ignore-path .gitignore",
+    "lint:report": "eslint . --ext .js --format html --output-file reports/eslint-report.html",
+    "format": "prettier --write . --ignore-path .gitignore",
+    "format:check": "prettier --check . --ignore-path .gitignore",
+    "validate": "npm run lint && npm run format:check && npm run test",
+    "security:audit": "npm audit",
+    "security:fix": "npm audit fix",
+    "clean": "rimraf node_modules coverage reports logs/*.log",
+    "clean:logs": "rimraf logs/*.log",
+    "logs:view": "tail -f logs/app.log",
+    "health:check": "curl -f http://localhost:3000/api/health || exit 1",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:stop": "pm2 stop ecosystem.config.js",
+    "pm2:restart": "pm2 restart ecosystem.config.js",
+    "pm2:logs": "pm2 logs",
+    "docker:build": "docker build -t coffee-shop-backend .",
+    "docker:run": "docker run -p 3000:3000 coffee-shop-backend",
+    "prepare": "husky install || true"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "dotenv": "^16.3.1",
+    "pg": "^8.11.3",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "express-validator": "^7.0.1",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.32.6",
+    "nodemailer": "^6.9.7",
+    "express-rate-limit": "^7.1.5",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.6",
+    "express-session": "^1.17.3",
+    "uuid": "^9.0.1",
+    "moment": "^2.29.4",
+    "joi": "^17.11.0",
+    "winston": "^3.11.0",
+    "winston-daily-rotate-file": "^4.7.1",
+    "express-async-errors": "^3.1.1",
+    "http-status-codes": "^2.3.0",
+    "lodash": "^4.17.21",
+    "validator": "^13.11.0",
+    "axios": "^1.6.2",
+    "node-cron": "^3.0.3",
+    "socket.io": "^4.7.4",
+    "pdfkit": "^0.13.0",
+    "exceljs": "^4.4.0",
+    "qrcode": "^1.5.3",
+    "stripe": "^14.9.0",
+    "paypal-rest-sdk": "^1.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "jest": "^29.7.0",
+    "supertest": "^6.3.3",
+    "eslint": "^8.55.0",
+    "prettier": "^3.1.0",
+    "@types/jest": "^29.5.8",
+    "cross-env": "^7.0.3",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "rimraf": "^5.0.5",
+    "faker": "^6.6.6",
+    "mongodb-memory-server": "^9.1.3",
+    "jest-extended": "^4.0.2",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-plugin-import": "^2.29.0",
+    "eslint-plugin-jest": "^27.6.0",
+    "eslint-plugin-security": "^1.7.1",
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "nyc": "^15.1.0",
+    "pm2": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0",
+    "postgresql": ">=14.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFilesAfterEnv": ["jest-extended/all"],
+    "collectCoverageFrom": [
+      "**/*.js",
+      "!node_modules/**",
+      "!coverage/**",
+      "!jest.config.js",
+      "!scripts/**",
+      "!logs/**",
+      "!uploads/**"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": ["text", "lcov", "html", "json"],
+    "coverageThreshold": {
+      "global": {
+        "branches": 80,
+        "functions": 80,
+        "lines": 80,
+        "statements": 80
+      }
+    },
+    "testMatch": [
+      "**/__tests__/**/*.js",
+      "**/?(*.)+(spec|test).js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/coverage/"
+    ]
+  },
+  "nodemonConfig": {
+    "ignore": [
+      "node_modules",
+      "coverage",
+      "*.test.js",
+      "*.spec.js",
+      "logs",
+      "uploads"
+    ],
+    "delay": "1000",
+    "env": {
+      "NODE_ENV": "development"
+    }
+  },
+  "lint-staged": {
+    "*.js": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "commit-msg": "commitlint -E HUSKY_GIT_PARAMS",
+      "pre-push": "npm run validate"
+    }
+  },
+  "commitlint": {
+    "extends": ["@commitlint/config-conventional"]
+  },
+  "nyc": {
+    "reporter": ["text", "html", "lcov"],
+    "exclude": [
+      "coverage/**",
+      "test/**",
+      "**/*.test.js",
+      "**/*.spec.js"
+    ]
+  }
+}

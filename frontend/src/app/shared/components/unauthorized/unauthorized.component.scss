@@ -1,0 +1,82 @@
+.unauthorized-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.unauthorized-card {
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+}
+
+.unauthorized-content {
+  padding: 40px 20px;
+}
+
+.unauthorized-icon {
+  font-size: 80px;
+  width: 80px;
+  height: 80px;
+  color: #e74c3c;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: 72px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+  line-height: 1;
+}
+
+h2 {
+  font-size: 24px;
+  color: #666;
+  margin: 16px 0;
+  font-weight: 500;
+}
+
+p {
+  color: #888;
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.unauthorized-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.unauthorized-actions button {
+  min-width: 140px;
+}
+
+@media (max-width: 480px) {
+  .unauthorized-content {
+    padding: 20px 10px;
+  }
+
+  h1 {
+    font-size: 48px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .unauthorized-actions {
+    flex-direction: column;
+  }
+
+  .unauthorized-actions button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,281 @@
+<div class="exports-container">
+  <!-- Header -->
+  <div class="exports-header">
+    <h1 class="page-title">
+      <mat-icon>file_download</mat-icon>
+      ส่งออกข้อมูล
+    </h1>
+    
+    <div class="header-actions">
+      <button mat-raised-button color="primary" 
+              (click)="openCreateExportDialog()">
+        <mat-icon>add</mat-icon>
+        สร้างการส่งออกใหม่
+      </button>
+      
+      <button mat-stroked-button (click)="loadExports()">
+        <mat-icon>refresh</mat-icon>
+        รีเฟรช
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid" *ngIf="statistics">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon total">description</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.total_exports }}</div>
+            <div class="stat-label">การส่งออกทั้งหมด</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon completed">check_circle</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.completed_exports }}</div>
+            <div class="stat-label">เสร็จสมบูรณ์</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon processing">autorenew</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.processing_exports }}</div>
+            <div class="stat-label">กำลังประมวลผล</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon size">storage</mat-icon>
+          <div class="stat-info">
+            <div class="stat-value">{{ formatFileSize(statistics.total_file_size) }}</div>
+            <div class="stat-label">ขนาดไฟล์รวม</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Quick Export Actions -->
+  <mat-card class="quick-actions-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>flash_on</mat-icon>
+        การส่งออกด่วน
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="quick-actions-grid">
+        <button mat-stroked-button class="quick-action-btn" 
+                (click)="quickExport('orders', 'pdf')">
+          <mat-icon>shopping_cart</mat-icon>
+          <span>คำสั่งซื้อ (PDF)</span>
+        </button>
+        
+        <button mat-stroked-button class="quick-action-btn" 
+                (click)="quickExport('sales', 'excel')">
+          <mat-icon>trending_up</mat-icon>
+          <span>รายงานยอดขาย (Excel)</span>
+        </button>
+        
+        <button mat-stroked-button class="quick-action-btn" 
+                (click)="quickExport('inventory', 'csv')">
+          <mat-icon>inventory</mat-icon>
+          <span>สินค้าคงคลัง (CSV)</span>
+        </button>
+        
+        <button mat-stroked-button class="quick-action-btn" 
+                (click)="quickExport('customers', 'excel')">
+          <mat-icon>people</mat-icon>
+          <span>ข้อมูลลูกค้า (Excel)</span>
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Filters -->
+  <mat-card class="filters-card">
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline">
+          <mat-label>สถานะ</mat-label>
+          <mat-select [(value)]="statusFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="pending">รอดำเนินการ</mat-option>
+            <mat-option value="processing">กำลังประมวลผล</mat-option>
+            <mat-option value="completed">เสร็จสมบูรณ์</mat-option>
+            <mat-option value="failed">ล้มเหลว</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>ประเภทข้อมูล</mat-label>
+          <mat-select [(value)]="typeFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="orders">คำสั่งซื้อ</mat-option>
+            <mat-option value="sales">รายงานยอดขาย</mat-option>
+            <mat-option value="inventory">สินค้าคงคลัง</mat-option>
+            <mat-option value="customers">ข้อมูลลูกค้า</mat-option>
+            <mat-option value="products">ข้อมูลสินค้า</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>รูปแบบไฟล์</mat-label>
+          <mat-select [(value)]="formatFilter" (selectionChange)="onFilterChange()">
+            <mat-option value="">ทั้งหมด</mat-option>
+            <mat-option value="pdf">PDF</mat-option>
+            <mat-option value="excel">Excel</mat-option>
+            <mat-option value="csv">CSV</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>ค้นหา</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (input)="onSearchChange()" 
+                 placeholder="ค้นหาชื่อไฟล์...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Exports List -->
+  <div class="exports-content">
+    <div *ngIf="loading" class="loading-container">
+      <mat-spinner></mat-spinner>
+      <p>กำลังโหลดข้อมูลการส่งออก...</p>
+    </div>
+
+    <div *ngIf="!loading && exports.length === 0" class="empty-state">
+      <mat-icon>file_download</mat-icon>
+      <h3>ไม่มีการส่งออก</h3>
+      <p>ยังไม่มีการส่งออกข้อมูลสำหรับเงื่อนไขที่เลือก</p>
+    </div>
+
+    <div class="exports-list" *ngIf="!loading && exports.length > 0">
+      <mat-card *ngFor="let exportItem of exports" class="export-card" 
+               [class]="'status-' + exportItem.status">
+        <mat-card-content>
+          <div class="export-content">
+            <div class="export-main">
+              <div class="export-header">
+                <div class="export-info">
+                  <h4 class="export-name">{{ exportItem.file_name }}</h4>
+                  <div class="export-meta">
+                    <mat-chip [class]="'status-chip-' + exportItem.status">
+                      {{ getStatusLabel(exportItem.status) }}
+                    </mat-chip>
+                    <mat-chip class="type-chip">
+                      {{ getTypeLabel(exportItem.export_type) }}
+                    </mat-chip>
+                    <mat-chip class="format-chip">
+                      {{ exportItem.format.toUpperCase() }}
+                    </mat-chip>
+                  </div>
+                </div>
+                
+                <div class="export-size" *ngIf="exportItem.file_size">
+                  <span class="size-label">{{ formatFileSize(exportItem.file_size) }}</span>
+                </div>
+              </div>
+
+              <div class="export-progress" *ngIf="exportItem.status === 'processing'">
+                <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+                <span class="progress-text">กำลังประมวลผลข้อมูล...</span>
+              </div>
+
+              <div class="export-details">
+                <div class="detail-item">
+                  <mat-icon>schedule</mat-icon>
+                  <span>สร้างเมื่อ: {{ formatDateTime(exportItem.created_at) }}</span>
+                </div>
+                
+                <div class="detail-item" *ngIf="exportItem.completed_at">
+                  <mat-icon>done</mat-icon>
+                  <span>เสร็จสิ้นเมื่อ: {{ formatDateTime(exportItem.completed_at) }}</span>
+                </div>
+                
+                <div class="detail-item" *ngIf="exportItem.expires_at">
+                  <mat-icon>access_time</mat-icon>
+                  <span>หมดอายุ: {{ formatDateTime(exportItem.expires_at) }}</span>
+                </div>
+              </div>
+
+              <div class="export-filters" *ngIf="exportItem.filters">
+                <h5>ตัวกรองที่ใช้:</h5>
+                <div class="filter-chips">
+                  <mat-chip *ngFor="let filter of getFilterChips(exportItem.filters)">
+                    {{ filter }}
+                  </mat-chip>
+                </div>
+              </div>
+
+              <div class="export-error" *ngIf="exportItem.status === 'failed' && exportItem.error_message">
+                <mat-icon color="warn">error</mat-icon>
+                <span>{{ exportItem.error_message }}</span>
+              </div>
+            </div>
+
+            <div class="export-actions">
+              <button mat-icon-button 
+                      *ngIf="canDownload(exportItem)"
+                      (click)="downloadExport(exportItem)"
+                      color="primary"
+                      matTooltip="ดาวน์โหลด">
+                <mat-icon>download</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      *ngIf="exportItem.status === 'processing'"
+                      (click)="cancelExport(exportItem.id)"
+                      color="warn"
+                      matTooltip="ยกเลิก">
+                <mat-icon>cancel</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      *ngIf="exportItem.status === 'failed'"
+                      (click)="retryExport(exportItem.id)"
+                      color="accent"
+                      matTooltip="ลองใหม่">
+                <mat-icon>refresh</mat-icon>
+              </button>
+
+              <button mat-icon-button 
+                      (click)="deleteExport(exportItem.id)"
+                      color="warn"
+                      matTooltip="ลบ">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Pagination -->
+    <mat-paginator *ngIf="totalExports > pageSize"
+                  [length]="totalExports"
+                  [pageSize]="pageSize"
+                  [pageSizeOptions]="[10, 20, 50]"
+                  (page)="onPageChange($event)"
+                  showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

@@ -1,0 +1,12 @@
+<div class="app-container">
+  <!-- Global Loading Spinner -->
+  <div class="loading-overlay" *ngIf="loadingService.isLoading$ | async">
+    <div class="loading-content">
+      <mat-spinner diameter="50"></mat-spinner>
+      <p class="loading-text">กำลังโหลด...</p>
+    </div>
+  </div>
+
+  <!-- Main App Content -->
+  <router-outlet></router-outlet>
+</div>

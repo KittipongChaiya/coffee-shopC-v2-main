@@ -1,0 +1,392 @@
+<div class="order-list-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h2><i class="fas fa-receipt"></i> จัดการออเดอร์</h2>
+      <div class="header-actions">
+        <button 
+          class="btn btn-outline-primary btn-sm"
+          (click)="toggleAutoRefresh()"
+          [class.active]="autoRefresh"
+          type="button">
+          <i class="fas fa-sync-alt" [class.fa-spin]="autoRefresh"></i>
+          {{ autoRefresh ? 'ปิดการรีเฟรชอัตโนมัติ' : 'เปิดการรีเฟรชอัตโนมัติ' }}
+        </button>
+        <button 
+          class="btn btn-outline-secondary btn-sm"
+          (click)="toggleViewMode()"
+          type="button">
+          <i class="fas" [class.fa-th-large]="viewMode === 'table'" [class.fa-list]="viewMode === 'card'"></i>
+          {{ viewMode === 'card' ? 'มุมมองตาราง' : 'มุมมองการ์ด' }}
+        </button>
+        <button 
+          class="btn btn-primary btn-sm"
+          (click)="refreshData()"
+          [disabled]="loading"
+          type="button">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          รีเฟรช
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics (for staff/admin) -->
+  <div *ngIf="isStaffOrAdmin() && statistics" class="statistics-section">
+    <div class="row">
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-receipt text-primary"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ statistics.totalOrders }}</h3>
+            <p>ออเดอร์ทั้งหมด</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-clock text-warning"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ statistics.pendingOrders + statistics.preparingOrders }}</h3>
+            <p>กำลังดำเนินการ</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-check-circle text-success"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ statistics.completedOrders }}</h3>
+            <p>เสร็จสิ้น</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-money-bill-wave text-success"></i>
+          </div>
+          <div class="stat-content">
+            <h3>{{ formatCurrency(statistics.totalRevenue) }}</h3>
+            <p>ยอดขายรวม</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="row">
+      <div class="col-md-2">
+        <label class="form-label">สถานะ</label>
+        <select 
+          class="form-select form-select-sm"
+          [(ngModel)]="filters.status"
+          (change)="applyFilters()">
+          <option *ngFor="let option of statusOptions" [value]="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">ประเภท</label>
+        <select 
+          class="form-select form-select-sm"
+          [(ngModel)]="filters.orderType"
+          (change)="applyFilters()">
+          <option *ngFor="let option of orderTypeOptions" [value]="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">การชำระเงิน</label>
+        <select 
+          class="form-select form-select-sm"
+          [(ngModel)]="filters.paymentStatus"
+          (change)="applyFilters()">
+          <option *ngFor="let option of paymentStatusOptions" [value]="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">วันที่เริ่มต้น</label>
+        <input 
+          type="date" 
+          class="form-control form-control-sm"
+          [(ngModel)]="filters.dateFrom"
+          (change)="applyFilters()">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">วันที่สิ้นสุด</label>
+        <input 
+          type="date" 
+          class="form-control form-control-sm"
+          [(ngModel)]="filters.dateTo"
+          (change)="applyFilters()">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">&nbsp;</label>
+        <div class="d-flex gap-2">
+          <button 
+            class="btn btn-outline-secondary btn-sm"
+            (click)="clearFilters()"
+            type="button">
+            <i class="fas fa-times"></i> ล้าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-section">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input 
+        type="text" 
+        class="form-control"
+        placeholder="ค้นหาหมายเลขออเดอร์, ชื่อลูกค้า..."
+        [(ngModel)]="searchTerm"
+        (input)="onSearch($event.target?.value || '')">
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">กำลังโหลด...</span>
+    </div>
+    <p>กำลังโหลดข้อมูลออเดอร์...</p>
+  </div>
+
+  <!-- No Orders -->
+  <div *ngIf="!loading && orders.length === 0" class="no-orders">
+    <div class="no-orders-icon">
+      <i class="fas fa-receipt"></i>
+    </div>
+    <h3>ไม่พบออเดอร์</h3>
+    <p>ยังไม่มีออเดอร์ที่ตรงกับเงื่อนไขการค้นหา</p>
+  </div>
+
+  <!-- Orders List -->
+  <div *ngIf="!loading && orders.length > 0" class="orders-section">
+    
+    <!-- Card View -->
+    <div *ngIf="viewMode === 'card'" class="orders-grid">
+      <div *ngFor="let order of orders; trackBy: trackByOrderId" class="order-card">
+        <div class="order-header">
+          <div class="order-number">
+            <strong>{{ order.orderNumber }}</strong>
+            <span class="order-time">{{ formatTime(order.createdAt) }}</span>
+          </div>
+          <div class="order-badges">
+            <span [class]="getStatusBadgeClass(order.status)">
+              {{ getOrderStatusText(order.status) }}
+            </span>
+            <span [class]="getPaymentBadgeClass(order.paymentStatus)">
+              {{ getPaymentStatusText(order.paymentStatus) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="order-body">
+          <div class="order-info">
+            <div class="info-item">
+              <i class="fas fa-user"></i>
+              <span>{{ order.customerName || 'ไม่ระบุ' }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-utensils"></i>
+              <span>{{ getOrderTypeText(order.orderType) }}</span>
+            </div>
+            <div *ngIf="order.tableNumber" class="info-item">
+              <i class="fas fa-table"></i>
+              <span>โต๊ะ {{ order.tableNumber }}</span>
+            </div>
+            <div class="info-item">
+              <i class="fas fa-money-bill-wave"></i>
+              <span>{{ formatCurrency(order.totalAmount) }}</span>
+            </div>
+          </div>
+
+          <div *ngIf="order.specialInstructions" class="order-instructions">
+            <small><i class="fas fa-sticky-note"></i> {{ order.specialInstructions }}</small>
+          </div>
+        </div>
+
+        <div class="order-actions">
+          <button 
+            class="btn btn-outline-primary btn-sm"
+            (click)="viewOrderDetails(order)"
+            type="button">
+            <i class="fas fa-eye"></i> ดูรายละเอียด
+          </button>
+
+          <!-- Status Update (for staff/admin) -->
+          <div *ngIf="canUpdateOrder(order)" class="status-update">
+            <select 
+              class="form-select form-select-sm"
+              [value]="order.status"
+              (change)="updateOrderStatus(order, $event.target?.value || '', 'อัปเดตสถานะโดยระบบ')">
+              <option [value]="order.status">{{ getOrderStatusText(order.status) }}</option>
+              <option *ngFor="let status of getNextStatuses(order.status)" [value]="status">
+                {{ getOrderStatusText(status) }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Cancel Button -->
+          <button 
+            *ngIf="canCancelOrder(order)"
+            class="btn btn-outline-danger btn-sm"
+            (click)="cancelOrder(order, 'ยกเลิกโดยผู้ใช้')"
+            type="button">
+            <i class="fas fa-times"></i> ยกเลิก
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table View -->
+    <div *ngIf="viewMode === 'table'" class="orders-table">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>หมายเลขออเดอร์</th>
+              <th>ลูกค้า</th>
+              <th>ประเภท</th>
+              <th>ยอดรวม</th>
+              <th>สถานะ</th>
+              <th>การชำระเงิน</th>
+              <th>เวลา</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of orders; trackBy: trackByOrderId">
+              <td>
+                <strong>{{ order.orderNumber }}</strong>
+                <div *ngIf="order.tableNumber" class="text-muted small">
+                  โต๊ะ {{ order.tableNumber }}
+                </div>
+              </td>
+              <td>
+                {{ order.customerName || 'ไม่ระบุ' }}
+                <div *ngIf="order.customerPhone" class="text-muted small">
+                  {{ order.customerPhone }}
+                </div>
+              </td>
+              <td>{{ getOrderTypeText(order.orderType) }}</td>
+              <td>{{ formatCurrency(order.totalAmount) }}</td>
+              <td>
+                <span [class]="getStatusBadgeClass(order.status)">
+                  {{ getOrderStatusText(order.status) }}
+                </span>
+              </td>
+              <td>
+                <span [class]="getPaymentBadgeClass(order.paymentStatus)">
+                  {{ getPaymentStatusText(order.paymentStatus) }}
+                </span>
+              </td>
+              <td>{{ formatTime(order.createdAt) }}</td>
+              <td>
+                <div class="btn-group" role="group">
+                  <button 
+                    class="btn btn-outline-primary btn-sm"
+                    (click)="viewOrderDetails(order)"
+                    type="button">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  
+                  <div *ngIf="canUpdateOrder(order)" class="btn-group" role="group">
+                    <button 
+                      class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                      type="button"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                      <li *ngFor="let status of getNextStatuses(order.status)">
+                        <a 
+                          class="dropdown-item"
+                          href="#"
+                          (click)="updateOrderStatus(order, status, 'อัปเดตสถานะโดยระบบ'); $event.preventDefault()">
+                          {{ getOrderStatusText(status) }}
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    *ngIf="canCancelOrder(order)"
+                    class="btn btn-outline-danger btn-sm"
+                    (click)="cancelOrder(order, 'ยกเลิกโดยผู้ใช้')"
+                    type="button">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-section">
+      <nav aria-label="การแบ่งหน้า">
+        <ul class="pagination justify-content-center">
+          <li class="page-item" [class.disabled]="currentPage === 1">
+            <button 
+              class="page-link"
+              (click)="previousPage()"
+              [disabled]="currentPage === 1"
+              type="button">
+              <i class="fas fa-chevron-left"></i> ก่อนหน้า
+            </button>
+          </li>
+          
+          <li 
+            *ngFor="let page of [].constructor(totalPages); let i = index"
+            class="page-item"
+            [class.active]="currentPage === i + 1">
+            <button 
+              class="page-link"
+              (click)="goToPage(i + 1)"
+              type="button">
+              {{ i + 1 }}
+            </button>
+          </li>
+          
+          <li class="page-item" [class.disabled]="currentPage === totalPages">
+            <button 
+              class="page-link"
+              (click)="nextPage()"
+              [disabled]="currentPage === totalPages"
+              type="button">
+              ถัดไป <i class="fas fa-chevron-right"></i>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      
+      <div class="pagination-info">
+        <small class="text-muted">
+          หน้า {{ currentPage }} จาก {{ totalPages }} 
+          ({{ orders.length }} รายการ)
+        </small>
+      </div>
+    </div>
+  </div>
+</div>

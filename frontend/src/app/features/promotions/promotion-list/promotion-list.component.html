@@ -1,0 +1,394 @@
+<div class="promotion-list-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-tags"></i>
+        โปรโมชั่นและส่วนลด
+      </h1>
+      <p class="subtitle">ค้นหาและใช้โปรโมชั่นสุดคุ้มสำหรับคุณ</p>
+    </div>
+    
+    <div class="header-actions" *ngIf="isAdmin">
+      <button class="btn btn-primary" (click)="onCreatePromotion()">
+        <i class="fas fa-plus"></i>
+        สร้างโปรโมชั่นใหม่
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <!-- Search -->
+      <div class="filter-group search-group">
+        <div class="search-input">
+          <i class="fas fa-search"></i>
+          <input 
+            type="text" 
+            placeholder="ค้นหาโปรโมชั่น..."
+            [(ngModel)]="filters.search"
+            (input)="onSearchChange()">
+        </div>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="filter-group">
+        <label>สถานะ</label>
+        <select [(ngModel)]="filters.status" (change)="onFilterChange()">
+          <option value="">ทั้งหมด</option>
+          <option value="active">ใช้งานได้</option>
+          <option value="inactive">ไม่ใช้งาน</option>
+          <option value="expired">หมดอายุ</option>
+          <option value="scheduled">กำหนดการ</option>
+        </select>
+      </div>
+
+      <!-- Discount Type Filter -->
+      <div class="filter-group">
+        <label>ประเภทส่วนลด</label>
+        <select [(ngModel)]="filters.discount_type" (change)="onFilterChange()">
+          <option value="">ทั้งหมด</option>
+          <option value="percentage">เปอร์เซ็นต์</option>
+          <option value="fixed_amount">จำนวนคงที่</option>
+          <option value="points_discount">ส่วนลดแต้ม</option>
+          <option value="free_item">ของแถม</option>
+        </select>
+      </div>
+
+      <!-- Membership Level Filter -->
+      <div class="filter-group">
+        <label>ระดับสมาชิก</label>
+        <select [(ngModel)]="filters.membership_level" (change)="onFilterChange()">
+          <option value="">ทั้งหมด</option>
+          <option value="bronze">บรอนซ์</option>
+          <option value="silver">เงิน</option>
+          <option value="gold">ทอง</option>
+          <option value="platinum">แพลทินัม</option>
+        </select>
+      </div>
+
+      <!-- Active Only Toggle -->
+      <div class="filter-group toggle-group">
+        <label class="toggle-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="filters.is_active_only"
+            (change)="onFilterChange()">
+          <span class="toggle-slider"></span>
+          เฉพาะที่ใช้งานได้
+        </label>
+      </div>
+    </div>
+
+    <!-- View Mode & Results Info -->
+    <div class="view-controls">
+      <div class="results-info">
+        <span>พบ {{ filteredPromotions.length }} โปรโมชั่น</span>
+      </div>
+      
+      <div class="view-mode-buttons">
+        <button 
+          class="view-btn"
+          [class.active]="viewMode === 'grid'"
+          (click)="onViewModeChange('grid')">
+          <i class="fas fa-th"></i>
+        </button>
+        <button 
+          class="view-btn"
+          [class.active]="viewMode === 'list'"
+          (click)="onViewModeChange('list')">
+          <i class="fas fa-list"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Actions (Admin Only) -->
+  <div class="bulk-actions" *ngIf="isAdmin && showBulkActions">
+    <div class="bulk-info">
+      <span>เลือกแล้ว {{ selectedPromotions.length }} รายการ</span>
+    </div>
+    <div class="bulk-buttons">
+      <button class="btn btn-success" (click)="onBulkStatusUpdate('active')">
+        <i class="fas fa-check"></i>
+        เปิดใช้งาน
+      </button>
+      <button class="btn btn-warning" (click)="onBulkStatusUpdate('inactive')">
+        <i class="fas fa-pause"></i>
+        ปิดใช้งาน
+      </button>
+      <button class="btn btn-danger" (click)="onBulkStatusUpdate('expired')">
+        <i class="fas fa-times"></i>
+        หมดอายุ
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>กำลังโหลดโปรโมชั่น...</p>
+  </div>
+
+  <!-- Promotions Grid/List -->
+  <div *ngIf="!isLoading" class="promotions-container">
+    
+    <!-- Admin Controls Header -->
+    <div *ngIf="isAdmin && filteredPromotions.length > 0" class="admin-controls">
+      <label class="select-all">
+        <input 
+          type="checkbox"
+          [checked]="areAllPromotionsSelected()"
+          (change)="onSelectAllPromotions($event)">
+        เลือกทั้งหมด
+      </label>
+    </div>
+
+    <!-- Grid View -->
+    <div *ngIf="viewMode === 'grid'" class="promotions-grid">
+      <div 
+        *ngFor="let promotion of filteredPromotions" 
+        class="promotion-card"
+        [class.selected]="isPromotionSelected(promotion.id)"
+        [class.expired]="promotion.status === 'expired'"
+        [class.expiring-soon]="isPromotionExpiringSoon(promotion)">
+        
+        <!-- Admin Checkbox -->
+        <div *ngIf="isAdmin" class="card-checkbox">
+          <input 
+            type="checkbox"
+            [checked]="isPromotionSelected(promotion.id)"
+            (change)="onSelectPromotion(promotion.id, $event)">
+        </div>
+
+        <!-- Promotion Header -->
+        <div class="card-header">
+          <div class="promotion-badges">
+            <span class="status-badge" [class]="'status-' + promotion.status">
+              {{ getStatusLabel(promotion.status) }}
+            </span>
+            <span *ngIf="isPromotionExpiringSoon(promotion)" class="expiring-badge">
+              <i class="fas fa-clock"></i>
+              ใกล้หมดอายุ
+            </span>
+          </div>
+          
+          <div *ngIf="isAdmin" class="card-actions">
+            <button class="action-btn" (click)="onEditPromotion(promotion)" title="แก้ไข">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="action-btn danger" (click)="onDeletePromotion(promotion)" title="ลบ">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Promotion Content -->
+        <div class="card-content" (click)="onViewPromotion(promotion)">
+          <div class="promotion-title">
+            <h3>{{ promotion.name }}</h3>
+            <div class="discount-value">{{ formatDiscountValue(promotion) }}</div>
+          </div>
+          
+          <p class="promotion-description" *ngIf="promotion.description">
+            {{ promotion.description }}
+          </p>
+
+          <div class="promotion-details">
+            <div class="detail-item" *ngIf="promotion.code">
+              <i class="fas fa-ticket-alt"></i>
+              <span>{{ promotion.code }}</span>
+            </div>
+            
+            <div class="detail-item">
+              <i class="fas fa-calendar"></i>
+              <span>{{ formatDate(promotion.start_date) }} - {{ formatDate(promotion.end_date) }}</span>
+            </div>
+            
+            <div class="detail-item" *ngIf="promotion.min_order_amount > 0">
+              <i class="fas fa-shopping-cart"></i>
+              <span>ขั้นต่ำ ฿{{ promotion.min_order_amount.toLocaleString() }}</span>
+            </div>
+            
+            <div class="detail-item">
+              <i class="fas fa-crown"></i>
+              <span>{{ getMembershipLevelLabel(promotion.minimum_membership_level) }}+</span>
+            </div>
+          </div>
+
+          <!-- Usage Progress -->
+          <div class="usage-progress" *ngIf="promotion.usage_limit">
+            <div class="progress-info">
+              <span>ใช้งานแล้ว {{ promotion.current_usage }}/{{ promotion.usage_limit }}</span>
+              <span>{{ getUsagePercentage(promotion) }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="getUsagePercentage(promotion)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card-footer">
+          <button class="btn btn-outline-primary btn-sm" (click)="onViewPromotion(promotion)">
+            <i class="fas fa-eye"></i>
+            ดูรายละเอียด
+          </button>
+          
+          <button 
+            *ngIf="isAdmin"
+            class="btn btn-sm"
+            [class.btn-success]="promotion.status !== 'active'"
+            [class.btn-warning]="promotion.status === 'active'"
+            (click)="onTogglePromotionStatus(promotion)">
+            <i class="fas" [class.fa-play]="promotion.status !== 'active'" [class.fa-pause]="promotion.status === 'active'"></i>
+            {{ promotion.status === 'active' ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- List View -->
+    <div *ngIf="viewMode === 'list'" class="promotions-list">
+      <div class="list-header" *ngIf="isAdmin">
+        <div class="col-select">
+          <input 
+            type="checkbox"
+            [checked]="areAllPromotionsSelected()"
+            (change)="onSelectAllPromotions($event)">
+        </div>
+        <div class="col-name">ชื่อโปรโมชั่น</div>
+        <div class="col-discount">ส่วนลด</div>
+        <div class="col-code">รหัส</div>
+        <div class="col-status">สถานะ</div>
+        <div class="col-dates">วันที่</div>
+        <div class="col-usage">การใช้งาน</div>
+        <div class="col-actions">จัดการ</div>
+      </div>
+
+      <div 
+        *ngFor="let promotion of filteredPromotions" 
+        class="list-item"
+        [class.selected]="isPromotionSelected(promotion.id)"
+        [class.expired]="promotion.status === 'expired'">
+        
+        <div class="col-select" *ngIf="isAdmin">
+          <input 
+            type="checkbox"
+            [checked]="isPromotionSelected(promotion.id)"
+            (change)="onSelectPromotion(promotion.id, $event)">
+        </div>
+        
+        <div class="col-name" (click)="onViewPromotion(promotion)">
+          <div class="promotion-info">
+            <h4>{{ promotion.name }}</h4>
+            <p *ngIf="promotion.description">{{ promotion.description }}</p>
+            <div class="badges">
+              <span class="membership-badge">{{ getMembershipLevelLabel(promotion.minimum_membership_level) }}+</span>
+              <span *ngIf="isPromotionExpiringSoon(promotion)" class="expiring-badge">ใกล้หมดอายุ</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="col-discount">
+          <div class="discount-info">
+            <span class="discount-value">{{ formatDiscountValue(promotion) }}</span>
+            <span class="discount-type">{{ getDiscountTypeLabel(promotion.discount_type) }}</span>
+          </div>
+        </div>
+        
+        <div class="col-code">
+          <span class="promotion-code" *ngIf="promotion.code">{{ promotion.code }}</span>
+          <span class="no-code" *ngIf="!promotion.code">-</span>
+        </div>
+        
+        <div class="col-status">
+          <span class="status-badge" [class]="'status-' + promotion.status">
+            {{ getStatusLabel(promotion.status) }}
+          </span>
+        </div>
+        
+        <div class="col-dates">
+          <div class="date-range">
+            <div class="start-date">{{ formatDate(promotion.start_date) }}</div>
+            <div class="end-date">{{ formatDate(promotion.end_date) }}</div>
+          </div>
+        </div>
+        
+        <div class="col-usage">
+          <div class="usage-info" *ngIf="promotion.usage_limit">
+            <span>{{ promotion.current_usage }}/{{ promotion.usage_limit }}</span>
+            <div class="mini-progress">
+              <div class="mini-progress-fill" [style.width.%]="getUsagePercentage(promotion)"></div>
+            </div>
+          </div>
+          <span *ngIf="!promotion.usage_limit" class="unlimited">ไม่จำกัด</span>
+        </div>
+        
+        <div class="col-actions" *ngIf="isAdmin">
+          <button class="action-btn" (click)="onEditPromotion(promotion)" title="แก้ไข">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button 
+            class="action-btn"
+            [class.success]="promotion.status !== 'active'"
+            [class.warning]="promotion.status === 'active'"
+            (click)="onTogglePromotionStatus(promotion)" 
+            [title]="promotion.status === 'active' ? 'ปิดใช้งาน' : 'เปิดใช้งาน'">
+            <i class="fas" [class.fa-play]="promotion.status !== 'active'" [class.fa-pause]="promotion.status === 'active'"></i>
+          </button>
+          <button class="action-btn danger" (click)="onDeletePromotion(promotion)" title="ลบ">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="filteredPromotions.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="fas fa-tags"></i>
+      </div>
+      <h3>ไม่พบโปรโมชั่น</h3>
+      <p>ลองเปลี่ยนเงื่อนไขการค้นหาหรือสร้างโปรโมชั่นใหม่</p>
+      <button *ngIf="isAdmin" class="btn btn-primary" (click)="onCreatePromotion()">
+        <i class="fas fa-plus"></i>
+        สร้างโปรโมชั่นใหม่
+      </button>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="totalPages > 1" class="pagination-container">
+    <div class="pagination">
+      <button 
+        class="page-btn prev"
+        [disabled]="!canGoToPreviousPage()"
+        (click)="onPageChange(currentPage - 1)">
+        <i class="fas fa-chevron-left"></i>
+        ก่อนหน้า
+      </button>
+      
+      <button 
+        *ngFor="let page of getPaginationPages()"
+        class="page-btn"
+        [class.active]="page === currentPage"
+        (click)="onPageChange(page)">
+        {{ page }}
+      </button>
+      
+      <button 
+        class="page-btn next"
+        [disabled]="!canGoToNextPage()"
+        (click)="onPageChange(currentPage + 1)">
+        ถัดไป
+        <i class="fas fa-chevron-right"></i>
+      </button>
+    </div>
+    
+    <div class="pagination-info">
+      หน้า {{ currentPage }} จาก {{ totalPages }} ({{ totalItems }} รายการ)
+    </div>
+  </div>
+</div>

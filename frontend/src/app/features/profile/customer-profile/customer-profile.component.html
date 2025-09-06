@@ -1,0 +1,347 @@
+<div class="customer-profile-container">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>กำลังโหลดข้อมูลโปรไฟล์...</p>
+  </div>
+
+  <!-- Profile Content -->
+  <div *ngIf="!isLoading" class="profile-content">
+    
+    <!-- Header Section -->
+    <div class="profile-header">
+      <div class="user-info">
+        <div class="avatar">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="user-details" *ngIf="profile">
+          <h2>{{ profile.user?.first_name }} {{ profile.user?.last_name }}</h2>
+          <p class="username">@{{ profile.user?.username }}</p>
+          <div class="membership-badge" [style.background-color]="getMembershipLevelColor()">
+            <span class="membership-icon">{{ getMembershipLevelIcon() }}</span>
+            <span class="membership-text">{{ profile.membership_level | titlecase }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Quick Stats -->
+      <div class="quick-stats" *ngIf="statistics && pointBalance">
+        <div class="stat-card points">
+          <div class="stat-icon">
+            <i class="fas fa-coins"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ formatPoints(pointBalance.points) }}</h3>
+            <p>แต้มสะสม</p>
+          </div>
+        </div>
+        
+        <div class="stat-card orders">
+          <div class="stat-icon">
+            <i class="fas fa-shopping-bag"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ statistics.total_orders }}</h3>
+            <p>ออเดอร์ทั้งหมด</p>
+          </div>
+        </div>
+        
+        <div class="stat-card spending">
+          <div class="stat-icon">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ formatCurrency(statistics.total_spent) }}</h3>
+            <p>ยอดใช้จ่ายทั้งหมด</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Birthday Reward Section -->
+    <div *ngIf="birthdayReward?.eligible" class="birthday-reward-section">
+      <div class="birthday-card">
+        <div class="birthday-icon">
+          <i class="fas fa-birthday-cake"></i>
+        </div>
+        <div class="birthday-content">
+          <h3>🎉 ของขวัญวันเกิดพิเศษ!</h3>
+          <p *ngIf="birthdayReward.is_birthday_today">วันนี้เป็นวันเกิดของคุณ! รับของขวัญพิเศษได้เลย</p>
+          <p *ngIf="!birthdayReward.is_birthday_today">เดือนนี้เป็นเดือนเกิดของคุณ! รับของขวัญพิเศษได้</p>
+          <button 
+            class="btn btn-birthday"
+            [disabled]="isClaimingReward"
+            (click)="onClaimBirthdayReward()">
+            <i *ngIf="isClaimingReward" class="fas fa-spinner fa-spin"></i>
+            <i *ngIf="!isClaimingReward" class="fas fa-gift"></i>
+            {{ isClaimingReward ? 'กำลังรับของขวัญ...' : 'รับของขวัญ' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Tabs -->
+    <div class="profile-tabs">
+      <div class="tab-navigation">
+        <button class="tab-btn active" data-tab="profile">
+          <i class="fas fa-user"></i>
+          ข้อมูลส่วนตัว
+        </button>
+        <button class="tab-btn" data-tab="points">
+          <i class="fas fa-coins"></i>
+          แต้มสะสม
+        </button>
+        <button class="tab-btn" data-tab="membership">
+          <i class="fas fa-crown"></i>
+          สมาชิกภาพ
+        </button>
+        <button class="tab-btn" data-tab="statistics">
+          <i class="fas fa-chart-bar"></i>
+          สถิติ
+        </button>
+      </div>
+
+      <!-- Profile Tab -->
+      <div class="tab-content active" id="profile-tab">
+        <div class="profile-form-section">
+          <div class="section-header">
+            <h3>ข้อมูลส่วนตัว</h3>
+            <button 
+              *ngIf="!isEditing" 
+              class="btn btn-outline-primary"
+              (click)="onEdit()">
+              <i class="fas fa-edit"></i>
+              แก้ไข
+            </button>
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="onSave()">
+            <!-- Basic Info (Read-only) -->
+            <div class="form-row" *ngIf="profile">
+              <div class="form-group">
+                <label>ชื่อผู้ใช้</label>
+                <input type="text" [value]="profile.user?.username" readonly class="form-control">
+              </div>
+              <div class="form-group">
+                <label>อีเมล</label>
+                <input type="email" [value]="profile.user?.email" readonly class="form-control">
+              </div>
+            </div>
+
+            <div class="form-row" *ngIf="profile">
+              <div class="form-group">
+                <label>ชื่อ</label>
+                <input type="text" [value]="profile.user?.first_name" readonly class="form-control">
+              </div>
+              <div class="form-group">
+                <label>นามสกุล</label>
+                <input type="text" [value]="profile.user?.last_name" readonly class="form-control">
+              </div>
+            </div>
+
+            <!-- Editable Fields -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="date_of_birth">วันเกิด</label>
+                <input 
+                  type="date" 
+                  id="date_of_birth"
+                  formControlName="date_of_birth"
+                  [readonly]="!isEditing"
+                  class="form-control"
+                  [class.is-invalid]="getFieldError('date_of_birth')">
+                <div class="invalid-feedback">{{ getFieldError('date_of_birth') }}</div>
+              </div>
+              <div class="form-group">
+                <label for="preferred_contact_method">วิธีการติดต่อที่ต้องการ</label>
+                <select 
+                  id="preferred_contact_method"
+                  formControlName="preferred_contact_method"
+                  [disabled]="!isEditing"
+                  class="form-control"
+                  [class.is-invalid]="getFieldError('preferred_contact_method')">
+                  <option value="email">อีเมล</option>
+                  <option value="sms">SMS</option>
+                  <option value="both">ทั้งสองวิธี</option>
+                  <option value="none">ไม่ต้องการ</option>
+                </select>
+                <div class="invalid-feedback">{{ getFieldError('preferred_contact_method') }}</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <div class="form-check">
+                  <input 
+                    type="checkbox" 
+                    id="marketing_consent"
+                    formControlName="marketing_consent"
+                    [disabled]="!isEditing"
+                    class="form-check-input">
+                  <label for="marketing_consent" class="form-check-label">
+                    ยินยอมรับข้อมูลข่าวสารและโปรโมชั่น
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div *ngIf="isEditing" class="form-actions">
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                [disabled]="isSaving"
+                (click)="onCancel()">
+                ยกเลิก
+              </button>
+              <button 
+                type="submit" 
+                class="btn btn-primary"
+                [disabled]="isSaving || profileForm.invalid">
+                <i *ngIf="isSaving" class="fas fa-spinner fa-spin"></i>
+                {{ isSaving ? 'กำลังบันทึก...' : 'บันทึก' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Points Tab -->
+      <div class="tab-content" id="points-tab">
+        <div class="points-section" *ngIf="pointBalance">
+          <div class="points-overview">
+            <div class="points-card current">
+              <h4>แต้มปัจจุบัน</h4>
+              <div class="points-value">{{ formatPoints(pointBalance.points) }}</div>
+            </div>
+            <div class="points-card earned">
+              <h4>แต้มที่ได้รับทั้งหมด</h4>
+              <div class="points-value">{{ formatPoints(pointBalance.total_points_earned) }}</div>
+            </div>
+            <div class="points-card redeemed">
+              <h4>แต้มที่ใช้แล้ว</h4>
+              <div class="points-value">{{ formatPoints(pointBalance.total_redeemed_points) }}</div>
+            </div>
+          </div>
+          
+          <div class="points-info">
+            <p><i class="fas fa-info-circle"></i> แต้มจะหมดอายุภายใน 1 ปีหลังจากได้รับ</p>
+            <p><i class="fas fa-calculator"></i> ใช้จ่าย 100 บาท = 1 แต้ม</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Membership Tab -->
+      <div class="tab-content" id="membership-tab">
+        <div class="membership-section" *ngIf="profile">
+          <div class="current-level">
+            <div class="level-badge" [style.background-color]="getMembershipLevelColor()">
+              <span class="level-icon">{{ getMembershipLevelIcon() }}</span>
+              <span class="level-name">{{ profile.membership_level | titlecase }}</span>
+            </div>
+            <p class="level-since">สมาชิกตั้งแต่: {{ formatDate(profile.membership_since) }}</p>
+          </div>
+
+          <div class="level-progress" *ngIf="getNextLevelInfo() as nextLevel">
+            <h4>ความคืบหน้าสู่ระดับ {{ nextLevel.nextLevel | titlecase }}</h4>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="getMembershipProgress()"></div>
+            </div>
+            <p class="progress-text">
+              ใช้จ่ายอีก {{ formatCurrency(nextLevel.pointsNeeded) }} เพื่อเลื่อนระดับ
+            </p>
+          </div>
+
+          <div class="membership-benefits">
+            <h4>สิทธิประโยชน์ของสมาชิก</h4>
+            <div class="benefits-grid">
+              <div class="benefit-item">
+                <i class="fas fa-coins"></i>
+                <span>สะสมแต้มจากการซื้อ</span>
+              </div>
+              <div class="benefit-item">
+                <i class="fas fa-gift"></i>
+                <span>ของขวัญวันเกิด</span>
+              </div>
+              <div class="benefit-item">
+                <i class="fas fa-percent"></i>
+                <span>ส่วนลดพิเศษ</span>
+              </div>
+              <div class="benefit-item">
+                <i class="fas fa-star"></i>
+                <span>โปรโมชั่นเฉพาะสมาชิก</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics Tab -->
+      <div class="tab-content" id="statistics-tab">
+        <div class="statistics-section" *ngIf="statistics">
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-shopping-cart"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ statistics.total_orders }}</h4>
+                <p>ออเดอร์ทั้งหมด</p>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-money-bill-wave"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ formatCurrency(statistics.total_spent) }}</h4>
+                <p>ยอดใช้จ่ายทั้งหมด</p>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-calendar-day"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ statistics.orders_last_30_days }}</h4>
+                <p>ออเดอร์ 30 วันล่าสุด</p>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-chart-line"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ formatCurrency(statistics.spent_last_30_days) }}</h4>
+                <p>ใช้จ่าย 30 วันล่าสุด</p>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-coins"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ statistics.points_earned_last_30_days }}</h4>
+                <p>แต้มที่ได้รับ 30 วันล่าสุด</p>
+              </div>
+            </div>
+
+            <div class="stat-item" *ngIf="statistics.last_visit">
+              <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="stat-details">
+                <h4>{{ formatDate(statistics.last_visit) }}</h4>
+                <p>เข้าใช้งานล่าสุด</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
